@@ -8,8 +8,10 @@ from dataclasses import replace
 from src.evaluation.run_track_a_performance import (
     ScenarioResult,
     _SCENARIOS,
+    _selected_candidate_from_primary,
     performance_gate_failures,
 )
+from src.evaluation.track_a_r3 import R3_V2_SPEC, R3_V3_SPEC
 
 
 def _scenario(scenario_id: str) -> ScenarioResult:
@@ -67,6 +69,16 @@ class PerformanceContractTests(unittest.TestCase):
         self.assertEqual(scenarios[1].state, "warm")
         self.assertEqual(scenarios[7].state, "failure")
         self.assertEqual(scenarios[9].state, "concurrent")
+
+    def test_selected_candidate_identity_tracks_evidence_version(self) -> None:
+        primary = _scenario("primary_warm")
+
+        v2 = _selected_candidate_from_primary(primary, R3_V2_SPEC)
+        v3 = _selected_candidate_from_primary(primary, R3_V3_SPEC)
+
+        self.assertEqual(v2.scenario_id, "candidate_12")
+        self.assertEqual(v3.scenario_id, "candidate_10")
+        self.assertEqual(v3.candidate_count, primary.candidate_count)
 
     def test_guardrails_accept_bounded_healthy_and_failure_paths(self) -> None:
         scenarios = [_scenario(scenario_id) for scenario_id in _SCENARIOS]

@@ -115,11 +115,16 @@ def _guardrail_state(
     }
 
 
-def generator_node(state: PipelineState) -> dict[str, object]:
+def generator_node(
+    state: PipelineState,
+    *,
+    llm: object | None = None,
+) -> dict[str, object]:
     """Synthesize the final grounded answer from the handed-off snippets.
 
     Args:
         state: Pipeline state containing ``query`` and ``snippets``.
+        llm: Optional injected chat model for isolated verification.
 
     Returns:
         Partial state update with the final ``report``.
@@ -133,8 +138,8 @@ def generator_node(state: PipelineState) -> dict[str, object]:
         )
 
     snippets_text = "\n\n".join(state["snippets"])
-    llm = get_llm()
-    msg = llm.invoke(
+    model = get_llm() if llm is None else llm
+    msg = model.invoke(  # type: ignore[union-attr]
         [
             SystemMessage(content=REPORTER_SYSTEM_PROMPT),
             HumanMessage(
@@ -183,7 +188,7 @@ def generator_node(state: PipelineState) -> dict[str, object]:
         f"ALLOWLISTED EVIDENCE:\n{snippets_text}"
     )
     try:
-        repair = llm.invoke(
+        repair = model.invoke(  # type: ignore[union-attr]
             [
                 SystemMessage(content=repair_prompt),
                 HumanMessage(content=repair_payload),

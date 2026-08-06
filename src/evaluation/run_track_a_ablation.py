@@ -49,11 +49,14 @@ from src.evaluation.track_a_closure import verify_track_a_r0_freeze
 from src.evaluation.track_a_r1 import verify_r1_artifact_provenance
 from src.evaluation.track_a_r3 import (
     PROJECT_ROOT,
+    R3_V2_SPEC,
     R3ValidationError,
+    TrackAR3EvidenceSpec,
     evidence_identity,
     generated_at,
     load_json,
     mean,
+    resolve_r3_spec,
     selected_profile,
     sha256_file,
     validate_published_artifact,
@@ -64,13 +67,12 @@ from src.retrievers.base import ScoredChunk, load_chunks
 from src.retrievers.context import ContextBuilder
 from src.retrievers.reranker import LocalCrossEncoderReranker
 
-RESULTS_JSON_PATH = PROJECT_ROOT / "track_a_ablation_results_v2.json"
-RESULTS_MARKDOWN_PATH = PROJECT_ROOT / "track_a_ablation_results_v2.md"
+RESULTS_JSON_PATH = R3_V2_SPEC.ablation_json_path
+RESULTS_MARKDOWN_PATH = R3_V2_SPEC.ablation_markdown_path
 SECONDARY_CACHE_PATH = (
     PROJECT_ROOT / ".cache" / "track-a-r3-secondary-scores-v1.json"
 )
 
-_SCHEMA_VERSION = "track-a-r3-ablation-v2"
 _SECONDARY_CACHE_SCHEMA = "track-a-r3-secondary-scores-v1"
 _EPSILON = 1e-12
 _TOP_K = 6
@@ -146,11 +148,18 @@ class AblationResult:
         return not self.gate_failures
 
 
-def ablation_profiles() -> tuple[AblationProfile, ...]:
+def ablation_profiles(
+    spec: TrackAR3EvidenceSpec = R3_V2_SPEC,
+) -> tuple[AblationProfile, ...]:
     """Return the normative A0-A7 matrix in causal component order."""
+    profile = selected_profile(spec)
+    candidate_k = cast(int, profile["candidate_k"])
+    primary_threshold = cast(float, profile["reranker_min_score"])
+    secondary_threshold = cast(float, profile["secondary_min_score"])
+    max_context_chars = cast(int, profile["max_context_chars"])
     common = {
         "top_k": _TOP_K,
-        "min_cosine": 0.20,
+        "min_cosine": cast(float, profile["hybrid_min_cosine"]),
     }
     return (
         AblationProfile(
@@ -179,7 +188,7 @@ def ablation_profiles() -> tuple[AblationProfile, ...]:
         AblationProfile(
             "A2",
             "Candidate expansion only",
-            12,
+            candidate_k,
             reranker_role="none",
             reranker_score_gate=None,
             context_builder_enabled=False,
@@ -190,7 +199,7 @@ def ablation_profiles() -> tuple[AblationProfile, ...]:
         AblationProfile(
             "A3",
             "Candidate expansion and Primary reranker",
-            12,
+            candidate_k,
             reranker_role="primary",
             reranker_score_gate=None,
             context_builder_enabled=False,
@@ -201,9 +210,9 @@ def ablation_profiles() -> tuple[AblationProfile, ...]:
         AblationProfile(
             "A4",
             "A3 with Primary score gate",
-            12,
+            candidate_k,
             reranker_role="primary",
-            reranker_score_gate=0.01,
+            reranker_score_gate=primary_threshold,
             context_builder_enabled=False,
             max_context_chars=None,
             failure_mode="normal",
@@ -212,42 +221,54 @@ def ablation_profiles() -> tuple[AblationProfile, ...]:
         AblationProfile(
             "A5",
             "Official full pipeline",
-            12,
+            candidate_k,
             reranker_role="primary",
-            reranker_score_gate=0.01,
+            reranker_score_gate=primary_threshold,
             context_builder_enabled=True,
-            max_context_chars=6_000,
+            max_context_chars=max_context_chars,
             failure_mode="normal",
             **common,
         ),
         AblationProfile(
             "A6",
             "Primary failure with Secondary model",
-            12,
+            candidate_k,
             reranker_role="secondary",
-            reranker_score_gate=cast(float | None, RERANKER_FALLBACK_MIN_SCORE),
+            reranker_score_gate=secondary_threshold,
             context_builder_enabled=True,
-            max_context_chars=6_000,
+            max_context_chars=max_context_chars,
             failure_mode="primary_failed",
             **common,
         ),
         AblationProfile(
             "A7",
             "Both rerankers fail; fail closed",
-            12,
+            candidate_k,
             reranker_role="primary",
-            reranker_score_gate=0.01,
+            reranker_score_gate=primary_threshold,
             context_builder_enabled=True,
-            max_context_chars=6_000,
+            max_context_chars=max_context_chars,
             failure_mode="both_failed",
             **common,
         ),
     )
 
 
-def _secondary_cache_identity() -> dict[str, object]:
+def _secondary_cache_path(spec: TrackAR3EvidenceSpec) -> Path:
+    if spec is R3_V2_SPEC:
+        return SECONDARY_CACHE_PATH
+    return (
+        PROJECT_ROOT
+        / ".cache"
+        / f"track-a-r3-secondary-scores-{spec.evidence_version}.json"
+    )
+
+
+def _secondary_cache_identity(
+    spec: TrackAR3EvidenceSpec = R3_V2_SPEC,
+) -> dict[str, object]:
     return {
-        "evidence": evidence_identity(),
+        "evidence": evidence_identity(spec),
         "prepared_cache_sha256": sha256_file(PREPARED_CACHE_PATH),
         "model": RERANKER_FALLBACK_MODEL,
         "revision": RERANKER_FALLBACK_MODEL_REVISION,
@@ -257,15 +278,18 @@ def _secondary_cache_identity() -> dict[str, object]:
 
 def _load_secondary_scores(
     cases: Sequence[BaselineCase],
-    path: Path = SECONDARY_CACHE_PATH,
+    *,
+    spec: TrackAR3EvidenceSpec = R3_V2_SPEC,
+    path: Path | None = None,
 ) -> dict[str, dict[int, float]] | None:
     """Load metadata-only Secondary scores when full identity matches."""
+    path = path or _secondary_cache_path(spec)
     if not path.exists():
         return None
     payload = load_json(path)
     if payload.get("schema_version") != _SECONDARY_CACHE_SCHEMA:
         return None
-    if payload.get("identity") != _secondary_cache_identity():
+    if payload.get("identity") != _secondary_cache_identity(spec):
         return None
     records = payload.get("cases")
     if not isinstance(records, list):
@@ -291,14 +315,17 @@ def _load_secondary_scores(
 def _write_secondary_scores(
     scores: Mapping[str, Mapping[int, float]],
     cases: Sequence[BaselineCase],
-    path: Path = SECONDARY_CACHE_PATH,
+    *,
+    spec: TrackAR3EvidenceSpec = R3_V2_SPEC,
+    path: Path | None = None,
 ) -> None:
     """Atomically write a raw-content-free, owner-only Secondary score cache."""
+    path = path or _secondary_cache_path(spec)
     if path.exists() and path.is_symlink():
         raise R3ValidationError("Secondary score cache must not be a symlink.")
     payload = {
         "schema_version": _SECONDARY_CACHE_SCHEMA,
-        "identity": _secondary_cache_identity(),
+        "identity": _secondary_cache_identity(spec),
         "cases": [
             {
                 "case_id": case["id"],
@@ -324,10 +351,12 @@ def _write_secondary_scores(
 
 def prepare_secondary_scores(
     prepared_cases: Sequence[PreparedCase],
+    *,
+    spec: TrackAR3EvidenceSpec = R3_V2_SPEC,
 ) -> tuple[dict[str, dict[int, float]], bool]:
     """Score the same candidate union with the pinned Secondary snapshot."""
     cases = [prepared.case for prepared in prepared_cases]
-    cached = _load_secondary_scores(cases)
+    cached = _load_secondary_scores(cases, spec=spec)
     if cached is not None:
         return cached, True
 
@@ -365,7 +394,7 @@ def prepare_secondary_scores(
             f"Secondary scores {position:02d}/{len(prepared_cases)} "
             f"case={prepared.case['id']} candidates={len(candidates)}"
         )
-    _write_secondary_scores(output, cases)
+    _write_secondary_scores(output, cases, spec=spec)
     return output, False
 
 
@@ -666,6 +695,12 @@ def _render_report(
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--evidence-version",
+        choices=("v2", "v3"),
+        default="v2",
+        help="Versioned R3 profile, schemas, caches, and output paths.",
+    )
+    parser.add_argument(
         "--allow-query-embeddings",
         action="store_true",
         help="Allow rebuilding the prepared cache if the verified cache is absent.",
@@ -675,7 +710,8 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parse_args(argv)
-    profile_document = selected_profile()
+    spec = resolve_r3_spec(args.evidence_version)
+    profile_document = selected_profile(spec)
     verify_effective_profile(profile_document)
     verify_track_a_r0_freeze()
     r1 = verify_r1_artifact_provenance()
@@ -696,8 +732,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         prepared_cases, _ = cached
         prepared_cache_hit = True
 
-    secondary_scores, secondary_cache_hit = prepare_secondary_scores(prepared_cases)
-    profiles = ablation_profiles()
+    secondary_scores, secondary_cache_hit = prepare_secondary_scores(
+        prepared_cases,
+        spec=spec,
+    )
+    profiles = ablation_profiles(spec)
     a0 = historical_a0(profiles[0], r1)
     baseline_metrics = a0.metrics
     baseline_categories = a0.category_metrics
@@ -720,9 +759,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         raise R3ValidationError("Ablation result matrix is incomplete.")
 
     payload: dict[str, object] = {
-        "schema_version": _SCHEMA_VERSION,
+        "schema_version": spec.ablation_schema_version,
         "generated_at": generated_at(),
-        "identity": evidence_identity(),
+        "identity": evidence_identity(spec),
         "baseline": {
             "source": "track_a_pre_upgrade_baseline_v2.json",
             "sha256": sha256_file(PROJECT_ROOT / "track_a_pre_upgrade_baseline_v2.json"),
@@ -762,12 +801,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     write_versioned_pair(
         payload,
         report,
-        json_path=RESULTS_JSON_PATH,
-        markdown_path=RESULTS_MARKDOWN_PATH,
+        json_path=spec.ablation_json_path,
+        markdown_path=spec.ablation_markdown_path,
     )
     print(report.split("## Results", 1)[1].split("## Official", 1)[0].strip())
-    print(f"Written {RESULTS_JSON_PATH.name}")
-    print(f"Written {RESULTS_MARKDOWN_PATH.name}")
+    print(f"Written {spec.ablation_json_path.name}")
+    print(f"Written {spec.ablation_markdown_path.name}")
     return 0 if results[5].passed_hard_gates else 1
 
 

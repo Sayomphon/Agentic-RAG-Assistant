@@ -18,9 +18,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import tempfile
 import time
 from dataclasses import asdict
 from datetime import datetime
+from pathlib import Path
 from typing import Mapping, Sequence
 
 from src.config import (
@@ -517,24 +520,58 @@ def main(
             }
         ),
     }
-    spec.results_json_path.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
+    report = _build_report(
+        generated_at=generated_at,
+        manifest=manifest,
+        environment=environment,
+        checks=checks,
+        all_results=all_results,
+        metrics_by_mode=metrics_by_mode,
+        health_by_mode=health_by_mode,
+        corpus_cache_ready=corpus_cache_ready,
+        answer_evaluation=answer_evaluation,
     )
-    spec.results_markdown_path.write_text(
-        _build_report(
-            generated_at=generated_at,
-            manifest=manifest,
-            environment=environment,
-            checks=checks,
-            all_results=all_results,
-            metrics_by_mode=metrics_by_mode,
-            health_by_mode=health_by_mode,
-            corpus_cache_ready=corpus_cache_ready,
-            answer_evaluation=answer_evaluation,
+    contents = (
+        (
+            spec.results_json_path,
+            json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         ),
-        encoding="utf-8",
+        (spec.results_markdown_path, report.rstrip() + "\n"),
     )
+    created: list[Path] = []
+    temporary_paths: list[Path] = []
+    try:
+        for path, content in contents:
+            if path.exists():
+                raise FileExistsError(
+                    f"Refusing to overwrite Phase 0 evidence: {path}."
+                )
+            with tempfile.NamedTemporaryFile(
+                dir=path.parent,
+                prefix=f".{path.name}.",
+                mode="w",
+                encoding="utf-8",
+                delete=False,
+            ) as handle:
+                handle.write(content)
+                temporary = Path(handle.name)
+            temporary.chmod(0o644)
+            temporary_paths.append(temporary)
+        for temporary, (path, _) in zip(
+            temporary_paths,
+            contents,
+            strict=True,
+        ):
+            os.link(temporary, path)
+            created.append(path)
+            temporary.unlink()
+    except Exception:
+        for path in created:
+            path.unlink(missing_ok=True)
+        raise
+    finally:
+        for temporary in temporary_paths:
+            temporary.unlink(missing_ok=True)
 
     print(retrieval_summary_table(metrics_by_mode))
     print(f"\nWritten to {spec.results_markdown_path.name}")

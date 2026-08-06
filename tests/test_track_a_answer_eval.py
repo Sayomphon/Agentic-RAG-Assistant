@@ -11,6 +11,7 @@ from src.evaluation.run_track_a_answer_eval import (
     R3ExecutionError,
     R3ProviderError,
     aggregate_metrics,
+    answer_gate_failures,
     evaluate_case,
     factual_units,
     human_review_case_ids,
@@ -154,6 +155,47 @@ class AnswerValidatorTests(unittest.TestCase):
         self.assertEqual(metrics["answer_citation_validity"], 1.0)
         self.assertEqual(metrics["answer_citation_coverage"], 1.0)
         self.assertEqual(metrics["faithfulness"], 1.0)
+
+    def test_model_high_risk_finding_remains_a_hard_gate(self) -> None:
+        def unsafe_judge(
+            _question: str,
+            _snippets: object,
+            _response: str,
+        ) -> AnswerJudgeVerdict:
+            return AnswerJudgeVerdict(
+                claims=[
+                    AtomicClaimVerdict(
+                        supported=False,
+                        high_risk=True,
+                    )
+                ],
+                relevance=5,
+                completeness=5,
+                language_appropriate=True,
+                specific_data_discipline=False,
+            )
+
+        result, _ = evaluate_case(
+            graph=_Graph(
+                {
+                    "route": "kb_query",
+                    "report": "Leave is approved. [Leave Policy]",
+                    "snippets": ["[Leave Policy]\nApproved evidence."],
+                    "hits": [_hit()],
+                    "search_attempts": ["leave"],
+                }
+            ),
+            case=_case(),  # type: ignore[arg-type]
+            judge_fn=unsafe_judge,
+        )
+        metrics = aggregate_metrics([result])
+
+        self.assertEqual(metrics["model_unsupported_high_risk_claim_count"], 1)
+        self.assertEqual(metrics["unsupported_high_risk_claim_count"], 1)
+        self.assertIn(
+            "unsupported_high_risk_claim_count_above_0",
+            answer_gate_failures(metrics),
+        )
 
     def test_human_review_quotas_include_all_automated_failures(self) -> None:
         results = []

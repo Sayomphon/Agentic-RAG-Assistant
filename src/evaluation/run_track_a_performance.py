@@ -21,8 +21,10 @@ import sys
 import threading
 import time
 from dataclasses import asdict, dataclass, replace
+from types import SimpleNamespace
 from typing import Sequence, cast
 
+from src.agents.reporter import NOT_FOUND_SENTENCE, generator_node
 from src.config import (
     CONTEXT_DUPLICATE_THRESHOLD,
     CONTEXT_MIN_BODY_CHARS,
@@ -50,13 +52,16 @@ from src.evaluation.track_a_closure import verify_track_a_r0_freeze
 from src.evaluation.track_a_r1 import verify_r1_artifact_provenance
 from src.evaluation.track_a_r3 import (
     PROJECT_ROOT,
+    R3_V2_SPEC,
     R3ExecutionError,
     R3ValidationError,
+    TrackAR3EvidenceSpec,
     environment_identity,
     evidence_identity,
     generated_at,
     normalized_rss_mb,
     percentile,
+    resolve_r3_spec,
     selected_profile,
     verify_effective_profile,
     write_versioned_pair,
@@ -72,10 +77,9 @@ from src.retrievers.reranker import (
     RerankingRetriever,
 )
 
-RESULTS_JSON_PATH = PROJECT_ROOT / "track_a_performance_results_v2.json"
-RESULTS_MARKDOWN_PATH = PROJECT_ROOT / "track_a_performance_results_v2.md"
+RESULTS_JSON_PATH = R3_V2_SPEC.performance_json_path
+RESULTS_MARKDOWN_PATH = R3_V2_SPEC.performance_markdown_path
 
-_SCHEMA_VERSION = "track-a-r3-performance-v2"
 _WORKER_SCHEMA_VERSION = "track-a-r3-performance-worker-v1"
 _OVERALL_TIMEOUT_MS = (RERANKER_TIMEOUT_SECONDS + 5.0) * 1000
 _SCENARIOS = (
@@ -90,6 +94,21 @@ _SCENARIOS = (
     "both_fail_closed",
     "concurrent_busy",
 )
+_SCENARIOS_V3 = (
+    "primary_cold",
+    "primary_warm",
+    "secondary_cold",
+    "secondary_warm",
+    "reranker_disabled",
+    "candidate_10",
+    "candidate_30",
+    "primary_timeout_secondary",
+    "both_fail_closed",
+    "concurrent_busy",
+    "citation_repair",
+    "citation_repair_failure",
+)
+_SUPPORTED_SCENARIOS = frozenset({*_SCENARIOS, *_SCENARIOS_V3})
 _SCENARIO_LABELS = {
     "primary_cold": "Primary model cold start",
     "primary_warm": "Primary model warm inference",
@@ -97,11 +116,36 @@ _SCENARIO_LABELS = {
     "secondary_warm": "Secondary model warm inference",
     "reranker_disabled": "Reranker disabled",
     "candidate_12": "Candidate 12",
+    "candidate_10": "Selected Candidate 10",
     "candidate_30": "Candidate 30",
     "primary_timeout_secondary": "Primary timeout → Secondary",
     "both_fail_closed": "Both fail → Fail closed",
     "concurrent_busy": "Concurrent requests / Busy policy",
+    "citation_repair": "Citation repair succeeds within one attempt",
+    "citation_repair_failure": "Citation repair fails closed",
 }
+
+
+def _scenarios_for_spec(
+    spec: TrackAR3EvidenceSpec,
+) -> tuple[str, ...]:
+    return _SCENARIOS_V3 if spec.evidence_version == "v3" else _SCENARIOS
+
+
+def _selected_candidate_id(spec: TrackAR3EvidenceSpec) -> str:
+    return "candidate_10" if spec.evidence_version == "v3" else "candidate_12"
+
+
+def _selected_candidate_from_primary(
+    primary_warm: "ScenarioResult",
+    spec: TrackAR3EvidenceSpec,
+) -> "ScenarioResult":
+    scenario_id = _selected_candidate_id(spec)
+    return replace(
+        primary_warm,
+        scenario_id=scenario_id,
+        label=_SCENARIO_LABELS[scenario_id],
+    )
 
 
 @dataclass(frozen=True)
@@ -141,11 +185,12 @@ class ScenarioResult:
     fail_closed: bool
     within_overall_timeout: bool
     output_count: int
+    repair_attempt_count: int = 0
 
     def __post_init__(self) -> None:
         if self.schema_version != _WORKER_SCHEMA_VERSION:
             raise R3ValidationError("Unsupported performance worker schema.")
-        if self.scenario_id not in _SCENARIOS:
+        if self.scenario_id not in _SUPPORTED_SCENARIOS:
             raise R3ValidationError("Unsupported performance scenario.")
         numeric = (
             self.model_download_ms,
@@ -171,6 +216,10 @@ class ScenarioResult:
             raise R3ValidationError("timeout_rate must be within [0, 1].")
         if not 0.0 <= self.secondary_usage_rate <= 1.0:
             raise R3ValidationError("secondary_usage_rate must be within [0, 1].")
+        if self.repair_attempt_count not in {0, 1}:
+            raise R3ValidationError(
+                "repair_attempt_count must remain bounded to one."
+            )
 
 
 class _RecordedBase:
@@ -236,6 +285,21 @@ class _BlockingBackend:
         self.started.set()
         self.release.wait(timeout=2)
         return [1.0 - (index / 100) for index, _ in enumerate(sentences)]
+
+
+class _SequenceChatModel:
+    """Deterministic local chat fixture for bounded-repair benchmarks."""
+
+    def __init__(self, *responses: str | Exception) -> None:
+        self._responses = iter(responses)
+        self.call_count = 0
+
+    def invoke(self, _messages: object) -> SimpleNamespace:
+        self.call_count += 1
+        response = next(self._responses)
+        if isinstance(response, Exception):
+            raise response
+        return SimpleNamespace(content=response)
 
 
 def _current_rss_mb() -> float:
@@ -329,6 +393,7 @@ def _base_result(
     fail_closed: bool = False,
     within_overall_timeout: bool = True,
     output_count: int = 0,
+    repair_attempt_count: int = 0,
 ) -> ScenarioResult:
     return ScenarioResult(
         schema_version=_WORKER_SCHEMA_VERSION,
@@ -364,6 +429,7 @@ def _base_result(
         fail_closed=fail_closed,
         within_overall_timeout=within_overall_timeout,
         output_count=output_count,
+        repair_attempt_count=repair_attempt_count,
     )
 
 
@@ -464,7 +530,7 @@ def _benchmark_model(
     )
 
 
-def _benchmark_disabled() -> ScenarioResult:
+def _benchmark_disabled(candidate_count: int = 12) -> ScenarioResult:
     prepared_cases = _prepared_cases()
     embeddings: list[float] = []
     context_latencies: list[float] = []
@@ -473,7 +539,7 @@ def _benchmark_disabled() -> ScenarioResult:
     builder = ContextBuilder(max_context_chars=6_000)
     for prepared in prepared_cases:
         started = time.perf_counter()
-        candidates = _candidates(prepared, 12)[:6]
+        candidates = _candidates(prepared, candidate_count)[:6]
         context = builder.build(candidates)
         local_ms = (time.perf_counter() - started) * 1000
         embeddings.append(prepared.dense_latency_ms)
@@ -489,7 +555,7 @@ def _benchmark_disabled() -> ScenarioResult:
         model=None,
         revision=None,
         model_load_ms=0.0,
-        candidate_count=12,
+        candidate_count=candidate_count,
         iterations=len(prepared_cases),
         embedding_latencies=embeddings,
         context_latencies=context_latencies,
@@ -498,9 +564,11 @@ def _benchmark_disabled() -> ScenarioResult:
     )
 
 
-def _benchmark_primary_timeout_secondary() -> ScenarioResult:
+def _benchmark_primary_timeout_secondary(
+    candidate_count: int = 12,
+) -> ScenarioResult:
     prepared = _prepared_cases()[0]
-    candidates = _candidates(prepared, 12)
+    candidates = _candidates(prepared, candidate_count)
     model, revision, cache_dir, max_length, _ = _model_spec("secondary")
     secondary = LocalCrossEncoderReranker(
         model_name=model,
@@ -509,7 +577,7 @@ def _benchmark_primary_timeout_secondary() -> ScenarioResult:
         device=RERANKER_DEVICE,
         batch_size=RERANKER_BATCH_SIZE,
         timeout_seconds=RERANKER_TIMEOUT_SECONDS,
-        max_candidates=12,
+        max_candidates=candidate_count,
         max_length=max_length,
         local_files_only=True,
     )
@@ -526,7 +594,7 @@ def _benchmark_primary_timeout_secondary() -> ScenarioResult:
     retriever = RerankingRetriever(
         _RecordedBase(candidates),
         cascade,
-        candidate_k=12,
+        candidate_k=candidate_count,
         failure_policy="fail_closed",
     )
     started = time.perf_counter()
@@ -544,7 +612,7 @@ def _benchmark_primary_timeout_secondary() -> ScenarioResult:
         model=model,
         revision=revision,
         model_load_ms=load_ms,
-        candidate_count=12,
+        candidate_count=candidate_count,
         iterations=1,
         fallback_latency_ms=fallback_ms,
         timeout_rate=1.0,
@@ -555,9 +623,11 @@ def _benchmark_primary_timeout_secondary() -> ScenarioResult:
     )
 
 
-def _benchmark_both_fail_closed() -> ScenarioResult:
+def _benchmark_both_fail_closed(
+    candidate_count: int = 12,
+) -> ScenarioResult:
     prepared = _prepared_cases()[0]
-    candidates = _candidates(prepared, 12)
+    candidates = _candidates(prepared, candidate_count)
     cascade = CascadingReranker(
         _FailingReranker(RerankerTimeoutError("sanitized"), "primary"),
         _FailingReranker(RerankerModelLoadError("sanitized"), "secondary"),
@@ -565,7 +635,7 @@ def _benchmark_both_fail_closed() -> ScenarioResult:
     retriever = RerankingRetriever(
         _RecordedBase(candidates),
         cascade,
-        candidate_k=12,
+        candidate_k=candidate_count,
         failure_policy="fail_closed",
     )
     started = time.perf_counter()
@@ -583,7 +653,7 @@ def _benchmark_both_fail_closed() -> ScenarioResult:
         model=None,
         revision=None,
         model_load_ms=0.0,
-        candidate_count=12,
+        candidate_count=candidate_count,
         iterations=1,
         fallback_latency_ms=elapsed_ms,
         timeout_rate=1.0,
@@ -595,14 +665,16 @@ def _benchmark_both_fail_closed() -> ScenarioResult:
     )
 
 
-def _benchmark_concurrent_busy() -> ScenarioResult:
+def _benchmark_concurrent_busy(
+    candidate_count: int = 12,
+) -> ScenarioResult:
     prepared = _prepared_cases()[0]
-    candidates = _candidates(prepared, 12)
+    candidates = _candidates(prepared, candidate_count)
     backend = _BlockingBackend()
     primary = LocalCrossEncoderReranker(
         model_factory=lambda: backend,
         timeout_seconds=2,
-        max_candidates=12,
+        max_candidates=candidate_count,
     )
     cascade = CascadingReranker(primary, _StaticReranker())
     outputs: list[list[ScoredChunk]] = []
@@ -640,7 +712,7 @@ def _benchmark_concurrent_busy() -> ScenarioResult:
         model="synthetic-concurrency-fixture",
         revision=None,
         model_load_ms=0.0,
-        candidate_count=12,
+        candidate_count=candidate_count,
         iterations=2,
         fallback_latency_ms=elapsed_ms,
         secondary_usage_rate=cascade.secondary_reranker_usage_count / 2,
@@ -650,43 +722,96 @@ def _benchmark_concurrent_busy() -> ScenarioResult:
     )
 
 
-def run_worker(scenario_id: str) -> ScenarioResult:
+def _benchmark_citation_repair(*, should_succeed: bool) -> ScenarioResult:
+    """Measure the bounded local control path without an external provider."""
+    scenario_id = (
+        "citation_repair" if should_succeed else "citation_repair_failure"
+    )
+    repaired = (
+        "Leave is available. [Leave Policy]"
+        if should_succeed
+        else "Leave is available."
+    )
+    model = _SequenceChatModel("Leave is available.", repaired)
+    started = time.perf_counter()
+    unhandled = 0
+    try:
+        result = generator_node(
+            {
+                "query": "Is leave available?",
+                "snippets": [
+                    "[Leave Policy]\nEmployees receive leave."
+                ],
+                "report": "",
+            },
+            llm=model,
+        )
+    except Exception:
+        result = {"report": NOT_FOUND_SENTENCE}
+        unhandled = 1
+    elapsed_ms = (time.perf_counter() - started) * 1000
+    fail_closed = result.get("report") == NOT_FOUND_SENTENCE
+    expected = not fail_closed if should_succeed else fail_closed
+    return _base_result(
+        scenario_id=scenario_id,
+        state="repair",
+        model_role="synthetic",
+        model="deterministic-repair-fixture",
+        revision=None,
+        model_load_ms=0.0,
+        candidate_count=0,
+        iterations=1,
+        e2e_latencies=[elapsed_ms],
+        unhandled_exception_count=unhandled + int(not expected),
+        fail_closed=fail_closed,
+        within_overall_timeout=elapsed_ms <= _OVERALL_TIMEOUT_MS,
+        output_count=int(not fail_closed),
+        repair_attempt_count=max(0, model.call_count - 1),
+    )
+
+
+def run_worker(
+    scenario_id: str,
+    *,
+    spec: TrackAR3EvidenceSpec = R3_V2_SPEC,
+) -> ScenarioResult:
     """Dispatch exactly one isolated scenario."""
+    candidate_count = cast(int, selected_profile(spec)["candidate_k"])
     if scenario_id == "primary_cold":
         return _benchmark_model(
             scenario_id,
             role="primary",
-            candidate_count=12,
+            candidate_count=candidate_count,
             cold_only=True,
         )
     if scenario_id == "primary_warm":
         return _benchmark_model(
             scenario_id,
             role="primary",
-            candidate_count=12,
+            candidate_count=candidate_count,
             cold_only=False,
         )
     if scenario_id == "secondary_cold":
         return _benchmark_model(
             scenario_id,
             role="secondary",
-            candidate_count=12,
+            candidate_count=candidate_count,
             cold_only=True,
         )
     if scenario_id == "secondary_warm":
         return _benchmark_model(
             scenario_id,
             role="secondary",
-            candidate_count=12,
+            candidate_count=candidate_count,
             cold_only=False,
         )
     if scenario_id == "reranker_disabled":
-        return _benchmark_disabled()
-    if scenario_id == "candidate_12":
+        return _benchmark_disabled(candidate_count)
+    if scenario_id in {"candidate_10", "candidate_12"}:
         return _benchmark_model(
             scenario_id,
             role="primary",
-            candidate_count=12,
+            candidate_count=10 if scenario_id == "candidate_10" else 12,
             cold_only=False,
         )
     if scenario_id == "candidate_30":
@@ -697,15 +822,23 @@ def run_worker(scenario_id: str) -> ScenarioResult:
             cold_only=False,
         )
     if scenario_id == "primary_timeout_secondary":
-        return _benchmark_primary_timeout_secondary()
+        return _benchmark_primary_timeout_secondary(candidate_count)
     if scenario_id == "both_fail_closed":
-        return _benchmark_both_fail_closed()
+        return _benchmark_both_fail_closed(candidate_count)
     if scenario_id == "concurrent_busy":
-        return _benchmark_concurrent_busy()
+        return _benchmark_concurrent_busy(candidate_count)
+    if scenario_id == "citation_repair":
+        return _benchmark_citation_repair(should_succeed=True)
+    if scenario_id == "citation_repair_failure":
+        return _benchmark_citation_repair(should_succeed=False)
     raise R3ValidationError(f"Unknown performance scenario: {scenario_id}.")
 
 
-def _run_isolated_worker(scenario_id: str) -> ScenarioResult:
+def _run_isolated_worker(
+    scenario_id: str,
+    *,
+    spec: TrackAR3EvidenceSpec = R3_V2_SPEC,
+) -> ScenarioResult:
     environment = os.environ.copy()
     environment["RERANKER_LOCAL_FILES_ONLY"] = "true"
     result = subprocess.run(
@@ -715,6 +848,8 @@ def _run_isolated_worker(scenario_id: str) -> ScenarioResult:
             "src.evaluation.run_track_a_performance",
             "--worker-scenario",
             scenario_id,
+            "--evidence-version",
+            spec.evidence_version,
         ],
         cwd=PROJECT_ROOT,
         env=environment,
@@ -745,13 +880,34 @@ def performance_gate_failures(
     """Apply the R3 initial performance guardrails."""
     by_id = {scenario.scenario_id: scenario for scenario in scenarios}
     failures: list[str] = []
-    if by_id["candidate_12"].retrieval_e2e_p95_ms > 3_000:
+    selected_candidate = (
+        by_id.get("candidate_10") or by_id.get("candidate_12")
+    )
+    if selected_candidate is None:
+        raise R3ValidationError(
+            "Performance evidence is missing the selected candidate scenario."
+        )
+    if selected_candidate.retrieval_e2e_p95_ms > 3_000:
         failures.append("warm_retrieval_p95_above_3000_ms")
     if by_id["primary_warm"].local_reranker_p95_ms > 2_000:
         failures.append("primary_local_reranker_p95_above_2000_ms")
     if max(scenario.peak_rss_mb for scenario in scenarios) > 6 * 1024:
         failures.append("peak_rss_above_6_gib")
-    healthy = scenarios[:7]
+    healthy_ids = {
+        "primary_cold",
+        "primary_warm",
+        "secondary_cold",
+        "secondary_warm",
+        "reranker_disabled",
+        "candidate_10",
+        "candidate_12",
+        "candidate_30",
+    }
+    healthy = [
+        scenario
+        for scenario in scenarios
+        if scenario.scenario_id in healthy_ids
+    ]
     if any(scenario.unexpected_fallback_count for scenario in healthy):
         failures.append("unexpected_healthy_fallback")
     failure_paths = scenarios[7:]
@@ -764,6 +920,20 @@ def performance_gate_failures(
         failures.append("fail_closed_exceeded_overall_timeout")
     if by_id["concurrent_busy"].secondary_usage_rate <= 0:
         failures.append("busy_policy_did_not_use_secondary")
+    repair = by_id.get("citation_repair")
+    repair_failure = by_id.get("citation_repair_failure")
+    if repair is not None and (
+        repair.repair_attempt_count != 1
+        or repair.unhandled_exception_count
+        or repair.fail_closed
+    ):
+        failures.append("citation_repair_path_invalid")
+    if repair_failure is not None and (
+        repair_failure.repair_attempt_count != 1
+        or repair_failure.unhandled_exception_count
+        or not repair_failure.fail_closed
+    ):
+        failures.append("citation_repair_failure_path_invalid")
     return tuple(failures)
 
 
@@ -792,6 +962,10 @@ def _render_report(
             f"{'PASS' if scenario_ok else 'FAIL'} |"
         )
     by_id = {scenario.scenario_id: scenario for scenario in scenarios}
+    selected_candidate = cast(
+        ScenarioResult,
+        by_id.get("candidate_10") or by_id.get("candidate_12"),
+    )
     return "\n".join(
         [
             "# Track A R3 — Performance and Failure Benchmark",
@@ -811,8 +985,8 @@ def _render_report(
             "",
             "## Guardrails",
             "",
-            f"- Warm retrieval p95 (Candidate 12): "
-            f"{by_id['candidate_12'].retrieval_e2e_p95_ms:.1f} ms / ≤3000 ms",
+            f"- Warm retrieval p95 (selected candidate): "
+            f"{selected_candidate.retrieval_e2e_p95_ms:.1f} ms / ≤3000 ms",
             f"- Primary local reranker p95: "
             f"{by_id['primary_warm'].local_reranker_p95_ms:.1f} ms / ≤2000 ms",
             f"- Maximum peak RSS: "
@@ -831,20 +1005,27 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--worker-scenario",
-        choices=_SCENARIOS,
+        choices=sorted(_SUPPORTED_SCENARIOS),
         help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
+        "--evidence-version",
+        choices=("v2", "v3"),
+        default="v2",
+        help="Versioned R3 profile, schemas, scenarios, and output paths.",
     )
     return parser.parse_args(argv)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parse_args(argv)
+    spec = resolve_r3_spec(args.evidence_version)
     if args.worker_scenario:
-        result = run_worker(args.worker_scenario)
+        result = run_worker(args.worker_scenario, spec=spec)
         print(json.dumps(asdict(result), sort_keys=True))
         return 0
 
-    profile = selected_profile()
+    profile = selected_profile(spec)
     verify_effective_profile(profile)
     verify_track_a_r0_freeze()
     verify_r1_artifact_provenance()
@@ -852,14 +1033,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         raise R3ExecutionError("Verified prepared cache is required.")
 
     scenarios: list[ScenarioResult] = []
-    for position, scenario_id in enumerate(_SCENARIOS, start=1):
+    scenarios_to_run = _scenarios_for_spec(spec)
+    selected_scenario_id = _selected_candidate_id(spec)
+    for position, scenario_id in enumerate(scenarios_to_run, start=1):
         print(
-            f"Performance {position:02d}/{len(_SCENARIOS)} "
+            f"Performance {position:02d}/{len(scenarios_to_run)} "
             f"scenario={scenario_id}",
             flush=True,
         )
-        if scenario_id == "candidate_12":
-            # Candidate 12 is byte-for-byte the Primary warm configuration.
+        if scenario_id == selected_scenario_id:
+            # The selected candidate is byte-for-byte the Primary warm setup.
             # Reuse that full 40-case sample instead of heating the same model
             # a second time and pretending the duplicate is independent.
             primary_warm = next(
@@ -868,19 +1051,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if result.scenario_id == "primary_warm"
             )
             scenarios.append(
-                replace(
-                    primary_warm,
-                    scenario_id="candidate_12",
-                    label=_SCENARIO_LABELS["candidate_12"],
-                )
+                _selected_candidate_from_primary(primary_warm, spec)
             )
         else:
-            scenarios.append(_run_isolated_worker(scenario_id))
+            scenarios.append(_run_isolated_worker(scenario_id, spec=spec))
     failures = performance_gate_failures(scenarios)
     payload: dict[str, object] = {
-        "schema_version": _SCHEMA_VERSION,
+        "schema_version": spec.performance_schema_version,
         "generated_at": generated_at(),
-        "identity": evidence_identity(),
+        "identity": evidence_identity(spec),
         "environment": environment_identity(),
         "selected_profile": profile,
         "methodology": {
@@ -888,7 +1067,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "local_files_only": True,
             "model_download_measured_separately": True,
             "query_embedding_source": "verified_prepared_cache",
-            "candidate_12_reuses_primary_warm_measurement": True,
+            "selected_candidate_reuses_primary_warm_measurement": True,
             "raw_queries_stored": False,
             "document_bodies_stored": False,
             "credentials_stored": False,
@@ -911,11 +1090,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     write_versioned_pair(
         payload,
         report,
-        json_path=RESULTS_JSON_PATH,
-        markdown_path=RESULTS_MARKDOWN_PATH,
+        json_path=spec.performance_json_path,
+        markdown_path=spec.performance_markdown_path,
     )
-    print(f"Written {RESULTS_JSON_PATH.name}")
-    print(f"Written {RESULTS_MARKDOWN_PATH.name}")
+    print(f"Written {spec.performance_json_path.name}")
+    print(f"Written {spec.performance_markdown_path.name}")
     return 0 if not failures else 1
 
 
