@@ -85,6 +85,11 @@ class TrackAR3EvidenceSpec:
         if cache_root != review_parent and cache_root not in review_parent.parents:
             raise ValueError("R3 private review evidence must stay under .cache.")
 
+    @property
+    def version_number(self) -> int:
+        """Return the numeric evidence generation for feature routing."""
+        return int(self.evidence_version[1:])
+
 
 R3_V2_SPEC = TrackAR3EvidenceSpec(
     evidence_version="v2",
@@ -132,9 +137,33 @@ R3_V3_SPEC = TrackAR3EvidenceSpec(
         PROJECT_ROOT / ".cache/track-a-r3-human-review-v2.json"
     ),
 )
+R3_V4_SPEC = TrackAR3EvidenceSpec(
+    evidence_version="v4",
+    metric_version="track-a-r3-metrics-v3",
+    profile_path=(
+        PROJECT_ROOT
+        / "src/evaluation/configs/track_a_balanced_v2.json"
+    ),
+    profile_schema_version="track-a-runtime-profile-v2",
+    profile_id="track_a_balanced_v2",
+    ablation_schema_version="track-a-r3-ablation-v4",
+    answer_schema_version="track-a-r3-answer-evaluation-v4",
+    performance_schema_version="track-a-r3-performance-v4",
+    private_review_schema_version="track-a-r3-human-review-v3",
+    ablation_json_path=PROJECT_ROOT / "track_a_ablation_results_v4.json",
+    ablation_markdown_path=PROJECT_ROOT / "track_a_ablation_results_v4.md",
+    answer_json_path=PROJECT_ROOT / "track_a_answer_results_v4.json",
+    answer_markdown_path=PROJECT_ROOT / "track_a_answer_results_v4.md",
+    performance_json_path=PROJECT_ROOT / "track_a_performance_results_v4.json",
+    performance_markdown_path=PROJECT_ROOT / "track_a_performance_results_v4.md",
+    private_review_path=(
+        PROJECT_ROOT / ".cache/track-a-r3-human-review-v3.json"
+    ),
+)
 R3_EVIDENCE_SPECS = {
     R3_V2_SPEC.evidence_version: R3_V2_SPEC,
     R3_V3_SPEC.evidence_version: R3_V3_SPEC,
+    R3_V4_SPEC.evidence_version: R3_V4_SPEC,
 }
 
 # Backwards-compatible aliases for existing imports and historical tests.
@@ -331,7 +360,7 @@ def selected_profile(
         raise R3ValidationError("Selected profile ID is unsupported.")
     if profile["top_k"] != 6:
         raise R3ValidationError("Selected profile must preserve controlled TOP_K=6.")
-    if spec is R3_V3_SPEC:
+    if spec.version_number >= 3:
         performance_policy = profile.get("performance_policy")
         failure_policy = profile.get("failure_policy")
         selection_evidence = profile.get("selection_evidence")
@@ -404,7 +433,7 @@ def evidence_identity(
             "sha256": sha256_file(spec.profile_path),
         },
     }
-    if spec is not R3_V2_SPEC:
+    if spec.version_number >= 3:
         from src.evaluation.phase0 import source_tree_snapshot
 
         try:
@@ -573,7 +602,7 @@ def _required_list(
 
 
 def validate_r3_evidence_bundle(
-    spec: TrackAR3EvidenceSpec = R3_V3_SPEC,
+    spec: TrackAR3EvidenceSpec = R3_V4_SPEC,
     *,
     allow_waivable_performance: bool = False,
 ) -> dict[str, object]:
@@ -688,7 +717,7 @@ def validate_r3_evidence_bundle(
             "citation_repair",
             "citation_repair_failure",
         }
-        if spec is R3_V3_SPEC
+        if spec.version_number >= 3
         else {
             "primary_cold",
             "primary_warm",
@@ -754,7 +783,7 @@ def validate_r3_evidence_bundle(
 
 
 def verify_r3_official_preconditions(
-    spec: TrackAR3EvidenceSpec = R3_V3_SPEC,
+    spec: TrackAR3EvidenceSpec = R3_V4_SPEC,
 ) -> dict[str, object]:
     """Fail before an Official R3 run when source or outputs are unsafe."""
     from src.evaluation.track_a_closure import verify_track_a_r0_freeze

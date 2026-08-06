@@ -29,8 +29,8 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--evidence-version",
-        choices=("v2", "v3"),
-        default="v3",
+        choices=("v2", "v3", "v4"),
+        default="v4",
     )
     return parser.parse_args(argv)
 

@@ -11,7 +11,7 @@ from src.evaluation.run_track_a_performance import (
     _selected_candidate_from_primary,
     performance_gate_failures,
 )
-from src.evaluation.track_a_r3 import R3_V2_SPEC, R3_V3_SPEC
+from src.evaluation.track_a_r3 import R3_V2_SPEC, R3_V3_SPEC, R3_V4_SPEC
 
 
 def _scenario(scenario_id: str) -> ScenarioResult:
@@ -75,9 +75,11 @@ class PerformanceContractTests(unittest.TestCase):
 
         v2 = _selected_candidate_from_primary(primary, R3_V2_SPEC)
         v3 = _selected_candidate_from_primary(primary, R3_V3_SPEC)
+        v4 = _selected_candidate_from_primary(primary, R3_V4_SPEC)
 
         self.assertEqual(v2.scenario_id, "candidate_12")
         self.assertEqual(v3.scenario_id, "candidate_10")
+        self.assertEqual(v4.scenario_id, "candidate_10")
         self.assertEqual(v3.candidate_count, primary.candidate_count)
 
     def test_guardrails_accept_bounded_healthy_and_failure_paths(self) -> None:

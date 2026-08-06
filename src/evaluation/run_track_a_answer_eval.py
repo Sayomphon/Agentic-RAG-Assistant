@@ -712,7 +712,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--evidence-version",
-        choices=("v2", "v3"),
+        choices=("v2", "v3", "v4"),
         default="v2",
         help="Versioned R3 profile, schemas, inputs, and output paths.",
     )

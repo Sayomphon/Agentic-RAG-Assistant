@@ -7,10 +7,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.evaluation.track_a_closure_v3 import (
+    _FAILED_R3_V3_PATHS,
     _HISTORICAL_V2_PATHS,
     _verify_r3_phase0_alignment,
     TRACK_A_R4_V3_SPEC,
     build_track_a_r4_v3_assessment,
+    verify_failed_r3_v3_immutability,
     verify_historical_v2_immutability,
 )
 from src.evaluation.track_a_r3 import R3ValidationError
@@ -100,6 +102,12 @@ class HistoricalImmutabilityTests(unittest.TestCase):
             len(_HISTORICAL_V2_PATHS),
         )
 
+    def test_failed_r3_v3_files_match_the_evidence_commit(self) -> None:
+        self.assertEqual(
+            verify_failed_r3_v3_immutability(),
+            len(_FAILED_R3_V3_PATHS),
+        )
+
     def test_r3_and_phase0_source_tree_mismatch_is_blocking(self) -> None:
         r3_summary = {
             "identity": {
@@ -155,6 +163,11 @@ class ClosureDecisionTests(unittest.TestCase):
             ),
             patch(
                 "src.evaluation.track_a_closure_v3."
+                "verify_failed_r3_v3_immutability",
+                return_value=len(_FAILED_R3_V3_PATHS),
+            ),
+            patch(
+                "src.evaluation.track_a_closure_v3."
                 "verify_r1_artifact_provenance",
                 return_value={"baseline_id": "track-a-pre-upgrade-v2"},
             ),
@@ -162,7 +175,7 @@ class ClosureDecisionTests(unittest.TestCase):
                 "src.evaluation.track_a_closure_v3."
                 "validate_r3_evidence_bundle",
                 return_value={
-                    "identity": {"evidence_version": "v3"},
+                    "identity": {"evidence_version": "v4"},
                     "performance_gate_passed": performance_passed,
                 },
             ),

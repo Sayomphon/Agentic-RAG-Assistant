@@ -1,8 +1,8 @@
 """Fail-closed Track A R4 v3 closure assessment.
 
-R4 v3 consumes machine-readable R3 v3 evidence, independent Human/Product
+R4 v3 consumes machine-readable R3 v4 evidence, independent Human/Product
 approvals, optional time-bounded risk acceptance, and Enterprise Phase 0 v3.
-It never reads or modifies the historical R4 v2 decision record.
+It preserves both historical R4 v2 and rejected R3 v3 evidence.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from src.evaluation.track_a_closure import verify_track_a_r0_freeze
 from src.evaluation.track_a_r1 import verify_r1_artifact_provenance
 from src.evaluation.track_a_r3 import (
     PROJECT_ROOT,
-    R3_V3_SPEC,
+    R3_V4_SPEC,
     R3ValidationError,
     TrackAR3EvidenceSpec,
     load_json,
@@ -61,6 +61,17 @@ _HISTORICAL_V2_PATHS = (
     "src/evaluation/datasets/enterprise_phase0_v1.manifest.json",
     "src/evaluation/datasets/enterprise_phase0_v2.manifest.json",
 )
+_FAILED_R3_V3_SOURCE_COMMIT = (
+    "c0ebe968e4aaddc2b5d25084564ed3e375a1d7b1"
+)
+_FAILED_R3_V3_PATHS = (
+    "track_a_ablation_results_v3.json",
+    "track_a_ablation_results_v3.md",
+    "track_a_answer_results_v3.json",
+    "track_a_answer_results_v3.md",
+    "track_a_performance_results_v3.json",
+    "track_a_performance_results_v3.md",
+)
 
 
 @dataclass(frozen=True)
@@ -88,7 +99,7 @@ TRACK_A_R4_V3_SPEC = TrackAClosureSpec(
     closure_id="track-a-closure-v3",
     assessment_schema_version="track-a-r4-closure-assessment-v3",
     report_title="Track A Closure Report v3",
-    r3_spec=R3_V3_SPEC,
+    r3_spec=R3_V4_SPEC,
     approval_spec=TRACK_A_APPROVAL_V1_SPEC,
     phase0_spec=PHASE0_V3_SPEC,
     assessment_json_path=PROJECT_ROOT / "track_a_closure_assessment_v3.json",
@@ -147,6 +158,37 @@ def verify_historical_v2_immutability() -> int:
                 f"Historical v2 evidence was modified: {relative_path}."
             )
     return len(_HISTORICAL_V2_PATHS)
+
+
+def verify_failed_r3_v3_immutability() -> int:
+    """Compare every rejected R3 v3 artifact with its evidence commit."""
+    for relative_path in _FAILED_R3_V3_PATHS:
+        path = PROJECT_ROOT / relative_path
+        if not path.is_file() or path.is_symlink():
+            raise R3ValidationError(
+                f"Rejected R3 v3 evidence is missing or unsafe: {relative_path}."
+            )
+        try:
+            committed = subprocess.run(
+                [
+                    "git",
+                    "show",
+                    f"{_FAILED_R3_V3_SOURCE_COMMIT}:{relative_path}",
+                ],
+                cwd=PROJECT_ROOT,
+                check=True,
+                capture_output=True,
+                timeout=10,
+            ).stdout
+        except (OSError, subprocess.SubprocessError):
+            raise R3ValidationError(
+                f"Unable to read rejected R3 v3 evidence: {relative_path}."
+            ) from None
+        if path.read_bytes() != committed:
+            raise R3ValidationError(
+                f"Rejected R3 v3 evidence was modified: {relative_path}."
+            )
+    return len(_FAILED_R3_V3_PATHS)
 
 
 def _profile_by_id(
@@ -320,7 +362,7 @@ def _verify_r3_phase0_alignment(
     )
     if r3_tree != phase0_tree:
         raise R3ValidationError(
-            "R3 v3 and Enterprise Phase 0 v3 source trees differ."
+            "R3 v4 and Enterprise Phase 0 v3 source trees differ."
         )
     runtime = _mapping(
         phase0_manifest.get("runtime_config"),
@@ -398,7 +440,7 @@ def _verify_r3_phase0_alignment(
     ]
     if mismatches:
         raise R3ValidationError(
-            "R3 v3 and Phase 0 v3 runtime identities differ: "
+            "R3 v4 and Phase 0 v3 runtime identities differ: "
             + ", ".join(mismatches)
             + "."
         )
@@ -412,6 +454,7 @@ def build_track_a_r4_v3_assessment(
     """Calculate R4 v3 from validated evidence, never from approval prose."""
     verify_track_a_r0_freeze()
     historical_count = verify_historical_v2_immutability()
+    failed_v3_count = verify_failed_r3_v3_immutability()
     r1 = verify_r1_artifact_provenance()
     r3_summary = validate_r3_evidence_bundle(
         spec.r3_spec,
@@ -448,6 +491,14 @@ def build_track_a_r4_v3_assessment(
             "passed": historical_count == len(_HISTORICAL_V2_PATHS),
             "waived": False,
             "evidence": f"{historical_count} historical v2 files match Git.",
+        },
+        {
+            "name": "Rejected R3 v3 evidence immutability",
+            "passed": failed_v3_count == len(_FAILED_R3_V3_PATHS),
+            "waived": False,
+            "evidence": (
+                f"{failed_v3_count} rejected R3 v3 files match Git."
+            ),
         },
         {
             "name": "R1 apples-to-apples evidence",
@@ -653,7 +704,7 @@ def render_track_a_r4_v3_report(
             "",
             "## Executive Summary",
             "",
-            "R4 v3 calculated this status from versioned R3 evidence, "
+            "R4 v3 calculated this status from versioned R3 v4 evidence, "
             "independent approvals, Phase 0 v3, and immutable hashes. "
             "Missing or mismatched evidence fails closed.",
             "",

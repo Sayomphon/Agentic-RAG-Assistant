@@ -129,11 +129,11 @@ _SCENARIO_LABELS = {
 def _scenarios_for_spec(
     spec: TrackAR3EvidenceSpec,
 ) -> tuple[str, ...]:
-    return _SCENARIOS_V3 if spec.evidence_version == "v3" else _SCENARIOS
+    return _SCENARIOS_V3 if spec.version_number >= 3 else _SCENARIOS
 
 
 def _selected_candidate_id(spec: TrackAR3EvidenceSpec) -> str:
-    return "candidate_10" if spec.evidence_version == "v3" else "candidate_12"
+    return "candidate_10" if spec.version_number >= 3 else "candidate_12"
 
 
 def _selected_candidate_from_primary(
@@ -290,7 +290,7 @@ class _BlockingBackend:
 class _SequenceChatModel:
     """Deterministic local chat fixture for bounded-repair benchmarks."""
 
-    def __init__(self, *responses: str | Exception) -> None:
+    def __init__(self, *responses: str | dict[str, object] | Exception) -> None:
         self._responses = iter(responses)
         self.call_count = 0
 
@@ -300,6 +300,27 @@ class _SequenceChatModel:
         if isinstance(response, Exception):
             raise response
         return SimpleNamespace(content=response)
+
+    def with_structured_output(
+        self,
+        schema: object,
+    ) -> "_StructuredSequenceChatModel":
+        return _StructuredSequenceChatModel(self, schema)
+
+
+class _StructuredSequenceChatModel:
+    """Schema-validating facade over the deterministic repair fixture."""
+
+    def __init__(self, parent: _SequenceChatModel, schema: object) -> None:
+        self._parent = parent
+        self._schema = schema
+
+    def invoke(self, _messages: object) -> object:
+        self._parent.call_count += 1
+        response = next(self._parent._responses)
+        if isinstance(response, Exception):
+            raise response
+        return self._schema.model_validate(response)  # type: ignore[attr-defined]
 
 
 def _current_rss_mb() -> float:
@@ -727,11 +748,15 @@ def _benchmark_citation_repair(*, should_succeed: bool) -> ScenarioResult:
     scenario_id = (
         "citation_repair" if should_succeed else "citation_repair_failure"
     )
-    repaired = (
-        "Leave is available. [Leave Policy]"
-        if should_succeed
-        else "Leave is available."
-    )
+    source_title = "Leave Policy" if should_succeed else "Invented Policy"
+    repaired: dict[str, object] = {
+        "claims": [
+            {
+                "text": "Leave is available.",
+                "source_titles": [source_title],
+            }
+        ]
+    }
     model = _SequenceChatModel("Leave is available.", repaired)
     started = time.perf_counter()
     unhandled = 0
@@ -1010,7 +1035,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--evidence-version",
-        choices=("v2", "v3"),
+        choices=("v2", "v3", "v4"),
         default="v2",
         help="Versioned R3 profile, schemas, scenarios, and output paths.",
     )
