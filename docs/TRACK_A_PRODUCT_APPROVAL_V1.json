@@ -1,0 +1,55 @@
+{
+  "approval_id": "TRACK-A-PRODUCT-R3-V5-20260806",
+  "approved_profile": {
+    "path": "src/evaluation/configs/track_a_balanced_v2.json",
+    "profile_id": "track_a_balanced_v2",
+    "sha256": "6b20bd96d0bc8810aeab318053e2e63d44c16f22cdc0166e5485d44c30053579"
+  },
+  "data_boundary": {
+    "answers_stored": false,
+    "credentials_stored": false,
+    "raw_queries_stored": false,
+    "snippets_stored": false
+  },
+  "decided_at": "2026-08-06",
+  "decision": "APPROVED",
+  "evidence_bundle": [
+    {
+      "path": "track_a_ablation_results_v5.json",
+      "sha256": "a76c0651182d86929cf2608c276c646c2b781d37b6671d4667c591fc8de2f8b3"
+    },
+    {
+      "path": "track_a_answer_results_v5.json",
+      "sha256": "99c8d7a557eae993ebdb1522cf4c1524dafc155a87c67a441288c30bc877f875"
+    },
+    {
+      "path": "track_a_performance_results_v5.json",
+      "sha256": "eeb9ae86035ab026e64fcc644c772d569ecfe2b8ebae045bedbf04ebe8405fe8"
+    },
+    {
+      "path": "docs/TRACK_A_HUMAN_REVIEW_APPROVAL_V1.json",
+      "sha256": "cedbc46eca0bb720c677d6a3e3458e6c31f041851d0aa0a76f0d5855c6e09395"
+    }
+  ],
+  "intended_environment": "Controlled enterprise pilot with authenticated users, approved knowledge sources, audit logging, rate limits, and production monitoring enabled.",
+  "limitations": [
+    "The evaluated corpus and 40-case dataset do not establish correctness for knowledge sources or use cases outside the approved scope.",
+    "Candidate 30 is a stress scenario and exceeds the production warm-latency target; the approved production profile remains Candidate 10.",
+    "The secondary reranker remains a resiliency path with lower multi-section quality than the selected primary profile.",
+    "The system must fail closed when evidence is insufficient or a repaired claim cannot be validated."
+  ],
+  "owner": {
+    "independent_from_engineering": true,
+    "name": "Sayomphon Khampromma",
+    "role": "AI Engineer"
+  },
+  "risk_acceptance_id": "none",
+  "rollback_triggers": [
+    "Any unsupported high-risk claim or leakage of credentials, personal data, or restricted source content.",
+    "Citation validity, citation coverage, faithfulness, or Thai-language appropriateness falls below the approved R3 v5 gate.",
+    "Warm retrieval p95 exceeds 3000 ms or primary local-reranker p95 exceeds 2000 ms for the defined monitoring window.",
+    "Peak RSS exceeds 6144 MiB, failure paths produce an unhandled exception, or fail-closed behavior is bypassed.",
+    "Dataset, corpus, profile, source-tree, or evidence hashes differ from the approved package."
+  ],
+  "schema_version": "track-a-product-approval-v1"
+}

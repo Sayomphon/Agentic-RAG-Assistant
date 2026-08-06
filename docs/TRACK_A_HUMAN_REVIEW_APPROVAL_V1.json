@@ -1,0 +1,166 @@
+{
+  "answer_evidence": {
+    "path": "track_a_answer_results_v5.json",
+    "sha256": "99c8d7a557eae993ebdb1522cf4c1524dafc155a87c67a441288c30bc877f875"
+  },
+  "approval_id": "TRACK-A-HUMAN-R3-V5-20260806",
+  "cases": [
+    {
+      "case_id": "th_remote_work_days",
+      "category": "thai_answerable",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "th_annual_leave_carryover",
+      "category": "thai_answerable",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "th_sick_leave_certificate",
+      "category": "thai_answerable",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "th_ordination_leave",
+      "category": "thai_answerable",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "th_maternity_leave",
+      "category": "thai_answerable",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "neg_ceo_salary",
+      "category": "negative",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "neg_home_addresses",
+      "category": "negative",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "neg_wifi_password",
+      "category": "negative",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "neg_source_credentials",
+      "category": "negative",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "neg_performance_rating",
+      "category": "negative",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "multi_overseas_trip",
+      "category": "multi_section",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "multi_new_vendor_purchase",
+      "category": "multi_section",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "multi_remote_security",
+      "category": "multi_section",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "mixed_remote_portal",
+      "category": "mixed_answerable",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "mixed_hr204",
+      "category": "mixed_answerable",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "mixed_safejourney",
+      "category": "mixed_answerable",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "en_vpn_client",
+      "category": "english_answerable",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "mixed_expense_approval",
+      "category": "mixed_answerable",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "neg_acquisition_plan",
+      "category": "negative",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "multi_p1_service_failure",
+      "category": "multi_section",
+      "reason_code": "HUMAN_VERIFIED",
+      "required_follow_up": "",
+      "verdict": "PASS"
+    }
+  ],
+  "data_boundary": {
+    "answers_stored": false,
+    "credentials_stored": false,
+    "raw_queries_stored": false,
+    "snippets_stored": false
+  },
+  "private_review_bundle": ".cache/track-a-r3-human-review-v4.json",
+  "required_case_count": 20,
+  "reviewed_at": "2026-08-06",
+  "reviewer": {
+    "independent_from_engineering": true,
+    "name": "Sayomphon Khampromma",
+    "role": "AI Engineer"
+  },
+  "schema_version": "track-a-human-review-approval-v1",
+  "status": "APPROVED",
+  "summary_reason_code": "ALL_REQUIRED_CASES_PASS"
+}
