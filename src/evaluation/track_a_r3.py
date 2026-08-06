@@ -160,10 +160,34 @@ R3_V4_SPEC = TrackAR3EvidenceSpec(
         PROJECT_ROOT / ".cache/track-a-r3-human-review-v3.json"
     ),
 )
+R3_V5_SPEC = TrackAR3EvidenceSpec(
+    evidence_version="v5",
+    metric_version="track-a-r3-metrics-v4",
+    profile_path=(
+        PROJECT_ROOT
+        / "src/evaluation/configs/track_a_balanced_v2.json"
+    ),
+    profile_schema_version="track-a-runtime-profile-v2",
+    profile_id="track_a_balanced_v2",
+    ablation_schema_version="track-a-r3-ablation-v5",
+    answer_schema_version="track-a-r3-answer-evaluation-v5",
+    performance_schema_version="track-a-r3-performance-v5",
+    private_review_schema_version="track-a-r3-human-review-v4",
+    ablation_json_path=PROJECT_ROOT / "track_a_ablation_results_v5.json",
+    ablation_markdown_path=PROJECT_ROOT / "track_a_ablation_results_v5.md",
+    answer_json_path=PROJECT_ROOT / "track_a_answer_results_v5.json",
+    answer_markdown_path=PROJECT_ROOT / "track_a_answer_results_v5.md",
+    performance_json_path=PROJECT_ROOT / "track_a_performance_results_v5.json",
+    performance_markdown_path=PROJECT_ROOT / "track_a_performance_results_v5.md",
+    private_review_path=(
+        PROJECT_ROOT / ".cache/track-a-r3-human-review-v4.json"
+    ),
+)
 R3_EVIDENCE_SPECS = {
     R3_V2_SPEC.evidence_version: R3_V2_SPEC,
     R3_V3_SPEC.evidence_version: R3_V3_SPEC,
     R3_V4_SPEC.evidence_version: R3_V4_SPEC,
+    R3_V5_SPEC.evidence_version: R3_V5_SPEC,
 }
 
 # Backwards-compatible aliases for existing imports and historical tests.
@@ -602,7 +626,7 @@ def _required_list(
 
 
 def validate_r3_evidence_bundle(
-    spec: TrackAR3EvidenceSpec = R3_V4_SPEC,
+    spec: TrackAR3EvidenceSpec = R3_V5_SPEC,
     *,
     allow_waivable_performance: bool = False,
 ) -> dict[str, object]:
@@ -783,7 +807,7 @@ def validate_r3_evidence_bundle(
 
 
 def verify_r3_official_preconditions(
-    spec: TrackAR3EvidenceSpec = R3_V4_SPEC,
+    spec: TrackAR3EvidenceSpec = R3_V5_SPEC,
 ) -> dict[str, object]:
     """Fail before an Official R3 run when source or outputs are unsafe."""
     from src.evaluation.track_a_closure import verify_track_a_r0_freeze

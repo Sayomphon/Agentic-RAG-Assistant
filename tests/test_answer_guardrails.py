@@ -131,6 +131,7 @@ class ReporterGuardrailTests(unittest.TestCase):
         llm = _SequenceLLM(
             "Leave is available.",
             {
+                "language": "en",
                 "claims": [
                     {
                         "text": "Leave is available.",
@@ -162,6 +163,7 @@ class ReporterGuardrailTests(unittest.TestCase):
         llm = _SequenceLLM(
             "Leave is available.",
             {
+                "language": "en",
                 "claims": [
                     {
                         "text": "Leave is available.",
@@ -183,6 +185,7 @@ class ReporterGuardrailTests(unittest.TestCase):
         self.assertEqual(result["report"], NOT_FOUND_SENTENCE)
         self.assertEqual(result["answer_decision"], "NOT_FOUND")
         self.assertEqual(llm.calls, 2)
+        self.assertEqual(result["answer_repair_dropped_claim_count"], 1)
         self.assertIn(
             AnswerReasonCode.ANSWER_FAIL_CLOSED.value,
             result["answer_guardrail_reason_codes"],
@@ -196,6 +199,7 @@ class ReporterGuardrailTests(unittest.TestCase):
         llm = _SequenceLLM(
             "Leave is available.",
             {
+                "language": "en",
                 "claims": [
                     {
                         "text": (
@@ -228,6 +232,7 @@ class ReporterGuardrailTests(unittest.TestCase):
         llm = _SequenceLLM(
             "Leave is available.",
             {
+                "language": "en",
                 "claims": [
                     {
                         "text": "Leave is available. [Invented Policy]",
@@ -248,6 +253,111 @@ class ReporterGuardrailTests(unittest.TestCase):
 
         self.assertEqual(result["report"], NOT_FOUND_SENTENCE)
         self.assertNotIn("Invented Policy", repr(result))
+
+    @patch("src.agents.reporter.get_llm")
+    def test_structured_repair_keeps_safe_claims_and_drops_unsafe_claims(
+        self,
+        mock_get_llm: object,
+    ) -> None:
+        llm = _SequenceLLM(
+            "Leave is available.",
+            {
+                "language": "en",
+                "claims": [
+                    {
+                        "text": "CFO approval is required.",
+                        "source_titles": ["Leave Policy"],
+                    },
+                    {
+                        "text": "Employees receive leave.",
+                        "source_titles": ["Leave Policy"],
+                    },
+                ],
+            },
+        )
+        mock_get_llm.return_value = llm  # type: ignore[attr-defined]
+
+        result = generator_node(
+            {
+                "query": "Is leave available?",
+                "snippets": ["[Leave Policy]\nEmployees receive leave."],
+                "report": "",
+            }
+        )
+
+        self.assertEqual(
+            result["report"],
+            "Employees receive leave. [Leave Policy]",
+        )
+        self.assertEqual(result["answer_repair_dropped_claim_count"], 1)
+        self.assertIn(
+            AnswerReasonCode.UNSAFE_REPAIR_CLAIM_DROPPED.value,
+            result["answer_guardrail_reason_codes"],
+        )
+
+    @patch("src.agents.reporter.get_llm")
+    def test_structured_repair_enforces_thai_target_language(
+        self,
+        mock_get_llm: object,
+    ) -> None:
+        llm = _SequenceLLM(
+            "Training is available.",
+            {
+                "language": "th",
+                "claims": [
+                    {
+                        "text": "พนักงานมีสิทธิ์เข้ารับการฝึกอบรม",
+                        "source_titles": ["Training Policy"],
+                    }
+                ],
+            },
+        )
+        mock_get_llm.return_value = llm  # type: ignore[attr-defined]
+
+        result = generator_node(
+            {
+                "query": "พนักงานเข้ารับการฝึกอบรมได้หรือไม่",
+                "snippets": [
+                    "[Training Policy]\nEmployees are eligible for training."
+                ],
+                "report": "",
+            }
+        )
+
+        self.assertIn("พนักงาน", str(result["report"]))
+        self.assertEqual(result["answer_decision"], "ANSWER")
+
+    @patch("src.agents.reporter.get_llm")
+    def test_structured_repair_rejects_language_mismatch(
+        self,
+        mock_get_llm: object,
+    ) -> None:
+        llm = _SequenceLLM(
+            "Training is available.",
+            {
+                "language": "en",
+                "claims": [
+                    {
+                        "text": "Employees are eligible for training.",
+                        "source_titles": ["Training Policy"],
+                    }
+                ],
+            },
+        )
+        mock_get_llm.return_value = llm  # type: ignore[attr-defined]
+
+        result = generator_node(
+            {
+                "query": "พนักงานเข้ารับการฝึกอบรมได้หรือไม่",
+                "snippets": [
+                    "[Training Policy]\nEmployees are eligible for training."
+                ],
+                "report": "",
+            }
+        )
+
+        self.assertEqual(result["report"], NOT_FOUND_SENTENCE)
+        self.assertEqual(result["answer_decision"], "NOT_FOUND")
 
     @patch("src.agents.reporter.get_llm")
     def test_repair_provider_failure_is_sanitized(
@@ -388,6 +498,7 @@ class EvidenceSufficiencyTests(unittest.TestCase):
         llm = _SequenceLLM(
             NOT_FOUND_SENTENCE,
             {
+                "language": "en",
                 "claims": [
                     {
                         "text": "Probation lasts 119 days.",

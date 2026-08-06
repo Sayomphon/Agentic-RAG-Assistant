@@ -11,7 +11,8 @@ Guardrails:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import re
+from typing import TYPE_CHECKING, Literal
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, ConfigDict, Field
@@ -72,6 +73,8 @@ claims; the runtime adds and validates citations deterministically.
 
 Rules:
 - Preserve supported meaning; do not add a new fact.
+- Match TARGET LANGUAGE exactly. Use Thai claim text for `th` and English
+  claim text for `en`; preserve evidence-header titles exactly.
 - Each claim.text must contain exactly one supported factual sentence and no
   citation markup.
 - Each claim.source_titles must contain only exact evidence-header titles that
@@ -80,6 +83,7 @@ Rules:
   every cited evidence set. Do not repeat a number from the candidate answer
   when the evidence states a different threshold.
 - Remove any unsupported statement instead of guessing.
+- Do not combine facts supported by different evidence sections into one claim.
 - Return an empty claims list if no supported factual answer remains.
 """
 
@@ -90,14 +94,19 @@ structured claims; the runtime adds and validates citations deterministically.
 
 Rules:
 - Answer only the parts of the query that the evidence explicitly supports.
+- Match TARGET LANGUAGE exactly. Use Thai claim text for `th` and English
+  claim text for `en`; preserve evidence-header titles exactly.
 - Never infer a value, approval role, deadline, eligibility rule, or missing
   process from adjacent policy text.
 - Each claim.text must contain exactly one supported factual sentence and no
   citation markup.
 - Each claim.source_titles must contain only exact evidence-header titles that
   explicitly support that claim.
+- Do not combine facts supported by different evidence sections into one claim.
 - Return an empty claims list if no supported factual answer remains.
 """
+
+_THAI_PATTERN = re.compile(r"[\u0e00-\u0e7f]")
 
 
 class RepairClaim(BaseModel):
@@ -114,25 +123,31 @@ class RepairOutput(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    language: Literal["en", "th"]
     claims: list[RepairClaim] = Field(default_factory=list, max_length=20)
 
 
 def _render_structured_repair(
     repair: RepairOutput,
     snippets: list[str],
-) -> str:
+    *,
+    target_language: Literal["en", "th"],
+) -> tuple[str, int]:
     """Render model claims with citations only after strict local validation."""
     if not isinstance(repair, RepairOutput):
         raise ValueError("Repair provider returned an invalid schema.")
+    if repair.language != target_language:
+        raise ValueError("Repair provider returned the wrong language.")
     available_titles = frozenset(context_titles(snippets))
     if not repair.claims:
-        return NOT_FOUND_SENTENCE
+        return NOT_FOUND_SENTENCE, 0
 
     lines: list[str] = []
+    dropped_claim_count = 0
     for claim in repair.claims:
         text = claim.text.strip()
         titles = tuple(dict.fromkeys(claim.source_titles))
-        if (
+        structurally_safe = not (
             not text
             or text == NOT_FOUND_SENTENCE
             or "\n" in text
@@ -141,21 +156,32 @@ def _render_structured_repair(
             or "]" in text
             or any(ord(character) < 32 for character in text)
             or len(factual_units(text)) != 1
-        ):
-            raise ValueError("Repair claim text violates the output contract.")
-        if (
+            or (
+                target_language == "th"
+                and _THAI_PATTERN.search(text) is None
+            )
+        )
+        references_safe = not (
             len(titles) != len(claim.source_titles)
             or not titles
             or any(title not in available_titles for title in titles)
-        ):
-            raise ValueError("Repair claim references unsafe evidence.")
+        )
+        if not structurally_safe or not references_safe:
+            dropped_claim_count += 1
+            continue
         citations = " ".join(f"[{title}]" for title in titles)
-        lines.append(f"{text} {citations}")
+        rendered_claim = f"{text} {citations}"
+        if not validate_answer(rendered_claim, snippets).passed:
+            dropped_claim_count += 1
+            continue
+        lines.append(rendered_claim)
 
+    if not lines:
+        return NOT_FOUND_SENTENCE, dropped_claim_count
     answer = "\n".join(lines)
     if len(answer) > 12_000:
         raise ValueError("Repaired answer exceeds the bounded output size.")
-    return answer
+    return answer, dropped_claim_count
 
 
 def _guardrail_state(
@@ -163,6 +189,7 @@ def _guardrail_state(
     report: str,
     decision: str,
     repair_attempted: bool,
+    repair_dropped_claim_count: int = 0,
     reasons: tuple[AnswerReasonCode, ...] = (),
 ) -> dict[str, object]:
     """Build a content-free guardrail state update."""
@@ -170,6 +197,7 @@ def _guardrail_state(
         "report": report,
         "answer_decision": decision,
         "answer_repair_attempted": repair_attempted,
+        "answer_repair_dropped_claim_count": repair_dropped_claim_count,
         "answer_guardrail_reason_codes": [reason.value for reason in reasons],
     }
 
@@ -238,10 +266,16 @@ def generator_node(
         repair_prompt = _CITATION_REPAIR_PROMPT
 
     repair_payload = (
+        f"TARGET LANGUAGE:\n"
+        f"{'th' if _THAI_PATTERN.search(state['query']) else 'en'}\n\n"
         f"QUERY:\n{state['query']}\n\n"
         f"CANDIDATE ANSWER:\n{answer}\n\n"
         f"ALLOWLISTED EVIDENCE:\n{snippets_text}"
     )
+    target_language: Literal["en", "th"] = (
+        "th" if _THAI_PATTERN.search(state["query"]) else "en"
+    )
+    dropped_claim_count = 0
     try:
         structured_model = model.with_structured_output(  # type: ignore[union-attr]
             RepairOutput
@@ -252,9 +286,10 @@ def generator_node(
                 HumanMessage(content=repair_payload),
             ]
         )
-        repaired_answer = _render_structured_repair(
+        repaired_answer, dropped_claim_count = _render_structured_repair(
             repair,
             state["snippets"],
+            target_language=target_language,
         )
     except Exception:
         return _guardrail_state(
@@ -273,20 +308,33 @@ def generator_node(
         state["snippets"],
     )
     if repaired_validation.passed and repaired_answer != NOT_FOUND_SENTENCE:
+        reasons = initial_reasons
+        if dropped_claim_count:
+            reasons = (
+                *reasons,
+                AnswerReasonCode.UNSAFE_REPAIR_CLAIM_DROPPED,
+            )
         return _guardrail_state(
             report=repaired_answer,
             decision=target_decision.value,
             repair_attempted=True,
-            reasons=initial_reasons,
+            repair_dropped_claim_count=dropped_claim_count,
+            reasons=reasons,
         )
 
     return _guardrail_state(
         report=NOT_FOUND_SENTENCE,
         decision="NOT_FOUND",
         repair_attempted=True,
+        repair_dropped_claim_count=dropped_claim_count,
         reasons=(
             *initial_reasons,
             *repaired_validation.reason_codes,
+            *(
+                (AnswerReasonCode.UNSAFE_REPAIR_CLAIM_DROPPED,)
+                if dropped_claim_count
+                else ()
+            ),
             AnswerReasonCode.CITATION_REPAIR_FAILED,
             AnswerReasonCode.ANSWER_FAIL_CLOSED,
         ),

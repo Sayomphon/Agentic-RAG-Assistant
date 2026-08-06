@@ -132,6 +132,7 @@ class DeterministicVerdict:
     unsupported_high_risk_claim_count: int
     answer_decision: str
     repair_attempt_count: int
+    repair_dropped_claim_count: int
     guardrail_reason_codes: tuple[str, ...]
 
 
@@ -222,6 +223,11 @@ def validate_response(
         raise R3ValidationError(
             "Pipeline answer_repair_attempted must be a boolean."
         )
+    dropped_claim_count = state.get("answer_repair_dropped_claim_count", 0)
+    if type(dropped_claim_count) is not int or dropped_claim_count < 0:
+        raise R3ValidationError(
+            "Pipeline answer_repair_dropped_claim_count must be non-negative."
+        )
     answer_decision = state.get(
         "answer_decision",
         "NOT_FOUND" if response == NOT_FOUND_SENTENCE else "ANSWER",
@@ -268,6 +274,7 @@ def validate_response(
         ),
         answer_decision=cast(str, answer_decision),
         repair_attempt_count=int(repair_attempted),
+        repair_dropped_claim_count=dropped_claim_count,
         guardrail_reason_codes=tuple(cast(list[str], reason_codes)),
     )
 
@@ -558,6 +565,10 @@ def aggregate_metrics(results: Sequence[CaseEvaluation]) -> dict[str, float | in
             in result.deterministic.guardrail_reason_codes
             for result in results
         ),
+        "answer_repair_dropped_claim_count": sum(
+            result.deterministic.repair_dropped_claim_count
+            for result in results
+        ),
         "maximum_repair_attempts_per_case": max(
             (
                 result.deterministic.repair_attempt_count
@@ -712,7 +723,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--evidence-version",
-        choices=("v2", "v3", "v4"),
+        choices=("v2", "v3", "v4", "v5"),
         default="v2",
         help="Versioned R3 profile, schemas, inputs, and output paths.",
     )

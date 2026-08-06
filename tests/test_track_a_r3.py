@@ -15,6 +15,7 @@ from src.evaluation.track_a_r3 import (
     R3_V2_SPEC,
     R3_V3_SPEC,
     R3_V4_SPEC,
+    R3_V5_SPEC,
     R3ValidationError,
     evidence_identity,
     normalized_rss_mb,
@@ -100,6 +101,16 @@ class R3EvidenceContractTests(unittest.TestCase):
             R3_V3_SPEC.answer_json_path,
         )
         self.assertEqual(len(_scenarios_for_spec(R3_V4_SPEC)), 12)
+
+    def test_v5_spec_preserves_failed_v4_and_uses_new_metric_identity(self) -> None:
+        self.assertEqual(resolve_r3_spec("v5"), R3_V5_SPEC)
+        self.assertEqual(R3_V5_SPEC.profile_id, R3_V4_SPEC.profile_id)
+        self.assertNotEqual(R3_V5_SPEC.metric_version, R3_V4_SPEC.metric_version)
+        self.assertNotEqual(
+            R3_V5_SPEC.answer_json_path,
+            R3_V4_SPEC.answer_json_path,
+        )
+        self.assertEqual(len(_scenarios_for_spec(R3_V5_SPEC)), 12)
 
     def test_v3_bundle_fails_closed_while_artifacts_are_missing(self) -> None:
         with self.assertRaises(R3ValidationError):

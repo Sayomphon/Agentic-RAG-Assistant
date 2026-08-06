@@ -145,8 +145,9 @@ def validate_authorization_input(
             "authorized_at",
             "authorizer",
             "tag_candidate",
-            "r3_v2_to_v4_summary",
+            "r3_v2_to_v5_summary",
             "failed_r3_v3_resolution",
+            "failed_r3_v4_resolution",
             "phase0_v2_to_v3_summary",
             "performance_discrepancy_resolution",
             "data_boundary",
@@ -162,8 +163,9 @@ def validate_authorization_input(
             "M5 tag_candidate must use Track A or project SemVer."
         )
     for field in (
-        "r3_v2_to_v4_summary",
+        "r3_v2_to_v5_summary",
         "failed_r3_v3_resolution",
+        "failed_r3_v4_resolution",
         "phase0_v2_to_v3_summary",
         "performance_discrepancy_resolution",
     ):
@@ -265,9 +267,12 @@ def build_decision_record_v2(
         "accepted_risk_ids": risk_ids,
         "tag_candidate": validated["tag_candidate"],
         "deltas": {
-            "r3_v2_to_v4": validated["r3_v2_to_v4_summary"],
+            "r3_v2_to_v5": validated["r3_v2_to_v5_summary"],
             "failed_r3_v3_resolution": validated[
                 "failed_r3_v3_resolution"
+            ],
+            "failed_r3_v4_resolution": validated[
+                "failed_r3_v4_resolution"
             ],
             "phase0_v2_to_v3": validated["phase0_v2_to_v3_summary"],
             "performance_discrepancy": validated[
@@ -353,8 +358,9 @@ def validate_decision_record_v2(
     _exact_fields(
         deltas,
         {
-            "r3_v2_to_v4",
+            "r3_v2_to_v5",
             "failed_r3_v3_resolution",
+            "failed_r3_v4_resolution",
             "phase0_v2_to_v3",
             "performance_discrepancy",
         },
@@ -392,9 +398,11 @@ def render_decision_record_v2(record: Mapping[str, object]) -> str:
             "",
             "## Evidence deltas",
             "",
-            f"- R3 v2 → v4: {deltas['r3_v2_to_v4']}",
+            f"- R3 v2 → v5: {deltas['r3_v2_to_v5']}",
             f"- Failed R3 v3 resolution: "
             f"{deltas['failed_r3_v3_resolution']}",
+            f"- Failed R3 v4 resolution: "
+            f"{deltas['failed_r3_v4_resolution']}",
             f"- Phase 0 v2 → v3: {deltas['phase0_v2_to_v3']}",
             f"- Performance discrepancy: {deltas['performance_discrepancy']}",
             "",

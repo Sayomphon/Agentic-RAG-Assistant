@@ -750,6 +750,7 @@ def _benchmark_citation_repair(*, should_succeed: bool) -> ScenarioResult:
     )
     source_title = "Leave Policy" if should_succeed else "Invented Policy"
     repaired: dict[str, object] = {
+        "language": "en",
         "claims": [
             {
                 "text": "Leave is available.",
@@ -1035,7 +1036,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--evidence-version",
-        choices=("v2", "v3", "v4"),
+        choices=("v2", "v3", "v4", "v5"),
         default="v2",
         help="Versioned R3 profile, schemas, scenarios, and output paths.",
     )

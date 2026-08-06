@@ -21,7 +21,7 @@ from typing import cast
 from src.evaluation.track_a_r3 import (
     PROJECT_ROOT,
     R3_DATASET_CASE_COUNT,
-    R3_V4_SPEC,
+    R3_V5_SPEC,
     R3ValidationError,
     TrackAR3EvidenceSpec,
     load_json,
@@ -219,7 +219,7 @@ def load_approval_artifact(path: Path, label: str) -> dict[str, object]:
 def validate_human_approval(
     artifact: Mapping[str, object],
     *,
-    r3_spec: TrackAR3EvidenceSpec = R3_V4_SPEC,
+    r3_spec: TrackAR3EvidenceSpec = R3_V5_SPEC,
 ) -> dict[str, object]:
     """Validate Human/Domain review coverage against R3 answer evidence."""
     _exact_fields(
@@ -357,7 +357,7 @@ def validate_product_approval(
     artifact: Mapping[str, object],
     *,
     approval_spec: TrackAApprovalSpec = TRACK_A_APPROVAL_V1_SPEC,
-    r3_spec: TrackAR3EvidenceSpec = R3_V4_SPEC,
+    r3_spec: TrackAR3EvidenceSpec = R3_V5_SPEC,
 ) -> dict[str, object]:
     """Validate Product/Business acceptance and evidence traceability."""
     _exact_fields(
@@ -694,7 +694,7 @@ def publish_human_approval(
     artifact: Mapping[str, object],
     *,
     approval_spec: TrackAApprovalSpec = TRACK_A_APPROVAL_V1_SPEC,
-    r3_spec: TrackAR3EvidenceSpec = R3_V4_SPEC,
+    r3_spec: TrackAR3EvidenceSpec = R3_V5_SPEC,
 ) -> None:
     validated = validate_human_approval(artifact, r3_spec=r3_spec)
     _write_new_pair(
@@ -709,7 +709,7 @@ def publish_product_approval(
     artifact: Mapping[str, object],
     *,
     approval_spec: TrackAApprovalSpec = TRACK_A_APPROVAL_V1_SPEC,
-    r3_spec: TrackAR3EvidenceSpec = R3_V4_SPEC,
+    r3_spec: TrackAR3EvidenceSpec = R3_V5_SPEC,
 ) -> None:
     validated = validate_product_approval(
         artifact,

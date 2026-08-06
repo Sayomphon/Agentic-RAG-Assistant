@@ -52,17 +52,18 @@ export MAX_CONTEXT_CHARS=6000
 `fix/track-a-closure`, Working tree สะอาด และไม่มี output ของ Evidence
 version ที่กำลังจะรัน
 
-## 3. M2 — R3 v4 evidence
+## 3. M2 — R3 v5 evidence
 
 R3 v3 ถูกเก็บเป็น Historical failed evidence หลัง Answer gate พบ 4
-answerable cases ที่ bounded citation repair fail closed การแก้ไขใช้ Structured
-claim/source-title repair และต้องรันใหม่เป็น v4 ห้ามเขียนทับ v3
+answerable cases ที่ bounded citation repair fail closed ส่วน R3 v4 ลดเหลือ
+2 answer blockers แต่ Thai language gate ยังไม่ผ่าน R3 v5 จึงเพิ่ม explicit
+target language และ deterministic per-claim filtering โดยไม่เขียนทับ v3/v4
 
 ### 3.1 Plan and preflight
 
 ```bash
 venv/bin/python -m src.evaluation.run_track_a_r3_suite \
-  --preflight --evidence-version v4
+  --preflight --evidence-version v5
 ```
 
 Preflight ตรวจ:
@@ -71,7 +72,7 @@ Preflight ตรวจ:
 - Profile และ Effective runtime config
 - Branch และ Clean worktree
 - Source commit/source-tree identity
-- v4 output paths ต้องยังไม่มี
+- v5 output paths ต้องยังไม่มี
 
 ### 3.2 Component ablation
 
@@ -83,7 +84,7 @@ Reranker revision, Batch size และ `max_length` หากค่าใดเ
 
 ```bash
 venv/bin/python -m src.evaluation.run_track_a_ablation \
-  --evidence-version v4 \
+  --evidence-version v5 \
   --allow-query-embeddings
 ```
 
@@ -94,7 +95,7 @@ venv/bin/python -m src.evaluation.run_track_a_ablation \
 
 ```bash
 venv/bin/python -m src.evaluation.run_track_a_answer_eval \
-  --evidence-version v4 \
+  --evidence-version v5 \
   --allow-answer-evaluation \
   --allow-knowledge-snippets
 ```
@@ -102,7 +103,7 @@ venv/bin/python -m src.evaluation.run_track_a_answer_eval \
 Published artifacts ไม่มี Raw content ส่วน Human-review bundle อยู่ที่:
 
 ```text
-.cache/track-a-r3-human-review-v3.json
+.cache/track-a-r3-human-review-v4.json
 ```
 
 และต้องมี Owner-only permission
@@ -111,10 +112,10 @@ Published artifacts ไม่มี Raw content ส่วน Human-review bundle
 
 ```bash
 venv/bin/python -m src.evaluation.run_track_a_performance \
-  --evidence-version v4
+  --evidence-version v5
 ```
 
-v4 วัด 12 scenarios รวม:
+v5 วัด 12 scenarios รวม:
 
 - Primary/Secondary cold และ warm
 - Selected Candidate 10 และ stress Candidate 30
@@ -129,7 +130,7 @@ v4 วัด 12 scenarios รวม:
 
 ```bash
 venv/bin/python -m src.evaluation.run_track_a_r3_suite \
-  --verify-bundle --evidence-version v4
+  --verify-bundle --evidence-version v5
 ```
 
 Verifier ตรวจ Schema, Dataset/Corpus/Profile/Source identity, A0–A7,
@@ -149,7 +150,7 @@ venv/bin/python -m src.evaluation.run_track_a_approval \
   --publish-product .cache/track-a-product-approval-candidate.json
 Human review ต้อง:
 
-- ตรงกับ Required case IDs และลำดับจาก R3 v4
+- ตรงกับ Required case IDs และลำดับจาก R3 v5
 - อย่างน้อย 20 cases
 - ทุก Case เป็น `PASS` หรือ `PASS_WITH_NOTE` ก่อนสถานะ `APPROVED`
 - มี Independent Domain reviewer
@@ -158,7 +159,7 @@ Human review ต้อง:
 Product approval ต้อง:
 
 - อ้าง `track_a_balanced_v2`
-- มี R3 v4 Ablation/Answer/Performance และ Human approval hashes ครบ
+- มี R3 v5 Ablation/Answer/Performance และ Human approval hashes ครบ
 - บันทึก Intended environment, Limitations และ Rollback triggers
 - มี Independent Product/Business owner
 
@@ -213,7 +214,8 @@ R4 v3 ตรวจเพิ่ม:
 
 - Historical v2 byte-for-byte เทียบกับ Accepted Git commit
 - Failed R3 v3 byte-for-byte เทียบกับ Failed-evidence Git commit
-- R3 v4 Source tree ตรงกับ Phase 0 v3 Source tree
+- Failed R3 v4 byte-for-byte เทียบกับ Failed-evidence Git commit
+- R3 v5 Source tree ตรงกับ Phase 0 v3 Source tree
 - Runtime/Profile identity ตรงกัน
 - Human/Product approvals ผ่าน
 - Risk ใช้กับ Waivable performance gate เท่านั้น
@@ -235,8 +237,8 @@ track_a_closure_report_v3.md
 ```
 
 ข้อมูลต้องมี Decision ID, Date, Independent authorizer, Tag candidate,
-R3 v2→v4 summary, Failed R3 v3 resolution, Phase 0 v2→v3 summary และ
-Performance discrepancy resolution
+R3 v2→v5 summary, Failed R3 v3/v4 resolutions, Phase 0 v2→v3 summary
+และ Performance discrepancy resolution
 
 Publish:
 
