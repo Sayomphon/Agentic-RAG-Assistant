@@ -1,0 +1,38 @@
+{
+  "accepted_risk_ids": [],
+  "approved_profile": "track_a_balanced_v2",
+  "authorized_at": "2026-08-06",
+  "authorizer": {
+    "independent_from_engineering": true,
+    "name": "Sayomphon Khampromma",
+    "role": "PR Maintainer / Release Manager / Business Sponsor"
+  },
+  "automated_closure_gate": "passed",
+  "closure_evidence": {
+    "path": "track_a_closure_assessment_v3.json",
+    "sha256": "5ed97253ab8670a33212f97800b92e5f1bd012eb935c957f2f650466643410af"
+  },
+  "data_boundary": {
+    "answers_stored": false,
+    "credentials_stored": false,
+    "raw_queries_stored": false,
+    "snippets_stored": false
+  },
+  "decision_id": "TRACK-A-DECISION-V2-20260806",
+  "deltas": {
+    "failed_r3_v3_resolution": "R3 v3 was preserved as failed evidence after four answerable cases degraded to fail-closed responses; structured repair was introduced in v4 and the remaining language and claim-safety gaps were closed in v5 without lowering hard gates.",
+    "failed_r3_v4_resolution": "R3 v4 was preserved as failed evidence after two answerable cases still degraded and Thai-language appropriateness fell below target; v5 added explicit target-language enforcement and selective claim-level validation so safe claims survive while unsupported claims are dropped or fail closed.",
+    "performance_discrepancy": "The approved Candidate 10 production profile passed warm retrieval p95 at 2726.47 ms against the 3000 ms target and primary reranker p95 at 849.14 ms against the 2000 ms target; Candidate 30 remains a documented stress-only scenario, while Phase 0 v3 hybrid p95 was 1608.39 ms with no runtime failures.",
+    "phase0_v2_to_v3": "Enterprise Phase 0 v3 regenerated the final source-tree and runtime identities, evaluated all 40 cases across keyword, semantic, and hybrid modes, passed 242 unit tests, 15 regression cases, and 9 contract tests, and recorded zero query, provider, reranker, or fallback failures.",
+    "r3_v2_to_v5": "R3 v5 preserved historical v2 and failed v3/v4 evidence, selected track_a_balanced_v2, passed all 40 answer cases with citation validity, citation coverage, faithfulness, and Thai-language appropriateness at 1.0, recorded zero unsupported high-risk claims and provider failures, and passed all 12 performance and failure-path scenarios."
+  },
+  "human_domain_review": "APPROVED",
+  "merge_authorization_granted": true,
+  "product_business_decision": "APPROVED",
+  "r4_closure_authorization": "granted",
+  "recommendation": "APPROVE",
+  "schema_version": "track-a-decision-record-v2",
+  "source_commit": "c04d1f5a7d07dc108e572658742b7ea8ee44a4db",
+  "tag_candidate": "track-a-v1.0.0",
+  "technical_evidence_status": "complete"
+}
