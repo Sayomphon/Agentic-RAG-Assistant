@@ -1,0 +1,299 @@
+{
+  "accepted_risks": [],
+  "approvals": {
+    "human": {
+      "approval_id": "TRACK-A-HUMAN-R3-V5-20260806",
+      "status": "APPROVED"
+    },
+    "product": {
+      "approval_id": "TRACK-A-PRODUCT-R3-V5-20260806",
+      "decision": "APPROVED"
+    }
+  },
+  "closure_id": "track-a-closure-v3",
+  "evidence_bundle": [
+    {
+      "bytes": 4427,
+      "path": "docs/TRACK_A_HUMAN_REVIEW_APPROVAL_V1.json",
+      "sha256": "cedbc46eca0bb720c677d6a3e3458e6c31f041851d0aa0a76f0d5855c6e09395"
+    },
+    {
+      "bytes": 2619,
+      "path": "docs/TRACK_A_PRODUCT_APPROVAL_V1.json",
+      "sha256": "2e0758cdafa07aa0c3f017b24059daea365636d4e4cbfaa772004add0ca3b8cd"
+    },
+    {
+      "bytes": 66747,
+      "path": "phase0_v3_baseline_results.json",
+      "sha256": "6f0379d888d947c3226f6bbce31366c795624f737800084b96c24770cc5d4130"
+    },
+    {
+      "bytes": 1411,
+      "path": "src/evaluation/configs/track_a_balanced_v2.json",
+      "sha256": "6b20bd96d0bc8810aeab318053e2e63d44c16f22cdc0166e5485d44c30053579"
+    },
+    {
+      "bytes": 6124,
+      "path": "src/evaluation/datasets/enterprise_phase0_v3.manifest.json",
+      "sha256": "0c77cfe88e21f973feca4a32b65344b7574ec8796d9fbe939af3e114fab39fbd"
+    },
+    {
+      "bytes": 184355,
+      "path": "track_a_ablation_results_v5.json",
+      "sha256": "a76c0651182d86929cf2608c276c646c2b781d37b6671d4667c591fc8de2f8b3"
+    },
+    {
+      "bytes": 63136,
+      "path": "track_a_answer_results_v5.json",
+      "sha256": "99c8d7a557eae993ebdb1522cf4c1524dafc155a87c67a441288c30bc877f875"
+    },
+    {
+      "bytes": 22349,
+      "path": "track_a_performance_results_v5.json",
+      "sha256": "eeb9ae86035ab026e64fcc644c772d569ecfe2b8ebae045bedbf04ebe8405fe8"
+    }
+  ],
+  "gates": [
+    {
+      "evidence": "16 historical v2 files match Git.",
+      "name": "Historical evidence immutability",
+      "passed": true,
+      "waived": false
+    },
+    {
+      "evidence": "6 rejected R3 v3 files match Git.",
+      "name": "Rejected R3 v3 evidence immutability",
+      "passed": true,
+      "waived": false
+    },
+    {
+      "evidence": "6 rejected R3 v4 files match Git.",
+      "name": "Rejected R3 v4 evidence immutability",
+      "passed": true,
+      "waived": false
+    },
+    {
+      "evidence": "track-a-pre-upgrade-v2",
+      "name": "R1 apples-to-apples evidence",
+      "passed": true,
+      "waived": false
+    },
+    {
+      "evidence": "A5 passed controlled retrieval gates.",
+      "name": "R3 retrieval quality",
+      "passed": true,
+      "waived": false
+    },
+    {
+      "evidence": "All non-waivable answer gates passed.",
+      "name": "R3 final-answer quality",
+      "passed": true,
+      "waived": false
+    },
+    {
+      "evidence": "Failure, concurrency, and bounded-repair paths.",
+      "name": "R2 runtime safety",
+      "passed": true,
+      "waived": false
+    },
+    {
+      "evidence": "Performance gate passed.",
+      "name": "R3 performance",
+      "passed": true,
+      "waived": false
+    },
+    {
+      "evidence": "TRACK-A-HUMAN-R3-V5-20260806",
+      "name": "Human/Domain review",
+      "passed": true,
+      "waived": false
+    },
+    {
+      "evidence": "TRACK-A-PRODUCT-R3-V5-20260806",
+      "name": "Product/Business approval",
+      "passed": true,
+      "waived": false
+    },
+    {
+      "evidence": "enterprise-phase0-v3",
+      "name": "Enterprise Phase 0 v3 checkpoint",
+      "passed": true,
+      "waived": false
+    }
+  ],
+  "generated_at": "2026-08-06T16:37:15+07:00",
+  "identity": {
+    "corpus": {
+      "section_count": 54,
+      "sha256": "e09382f19b18ef2a52e1e93826e81852ee649d4bb5ddccb74a1865b8b60fe5c4"
+    },
+    "dataset": {
+      "case_count": 40,
+      "path": "src/evaluation/datasets/lean_quality_v1.json",
+      "sha256": "3f80666e6dfd77b7a668eb82c3a5dc6f79a8eed12a97988fc499bdccaf55ff3f"
+    },
+    "evidence_version": "v5",
+    "metric_version": "track-a-r3-metrics-v4",
+    "selected_profile": {
+      "path": "src/evaluation/configs/track_a_balanced_v2.json",
+      "sha256": "6b20bd96d0bc8810aeab318053e2e63d44c16f22cdc0166e5485d44c30053579"
+    },
+    "source": {
+      "commit": "c04d1f5a7d07dc108e572658742b7ea8ee44a4db",
+      "tree": {
+        "algorithm": "sha256(length-prefixed-relative-path-and-bytes-v1)",
+        "file_count": 85,
+        "files": [
+          ".env.example",
+          "app.py",
+          "docs/RETRIEVER_CONTRACT.md",
+          "main.py",
+          "requirements-dev.txt",
+          "requirements.txt",
+          "src/__init__.py",
+          "src/agents/__init__.py",
+          "src/agents/reporter.py",
+          "src/agents/retriever.py",
+          "src/agents/rewriter.py",
+          "src/agents/router.py",
+          "src/config.py",
+          "src/evaluation/__init__.py",
+          "src/evaluation/baseline_dataset.py",
+          "src/evaluation/baseline_support.py",
+          "src/evaluation/legacy_step1_worker.py",
+          "src/evaluation/phase0.py",
+          "src/evaluation/regression.py",
+          "src/evaluation/run_answer_eval.py",
+          "src/evaluation/run_baseline.py",
+          "src/evaluation/run_eval.py",
+          "src/evaluation/run_measure_tune.py",
+          "src/evaluation/run_phase0.py",
+          "src/evaluation/run_phase0_v2.py",
+          "src/evaluation/run_phase0_v3.py",
+          "src/evaluation/run_qa.py",
+          "src/evaluation/run_r2_safety.py",
+          "src/evaluation/run_track_a_ablation.py",
+          "src/evaluation/run_track_a_answer_eval.py",
+          "src/evaluation/run_track_a_approval.py",
+          "src/evaluation/run_track_a_authorization.py",
+          "src/evaluation/run_track_a_closure.py",
+          "src/evaluation/run_track_a_closure_v3.py",
+          "src/evaluation/run_track_a_performance.py",
+          "src/evaluation/run_track_a_r3_suite.py",
+          "src/evaluation/testset.py",
+          "src/evaluation/track_a_approval.py",
+          "src/evaluation/track_a_authorization.py",
+          "src/evaluation/track_a_closure.py",
+          "src/evaluation/track_a_closure_v3.py",
+          "src/evaluation/track_a_r1.py",
+          "src/evaluation/track_a_r3.py",
+          "src/graph.py",
+          "src/guardrails/__init__.py",
+          "src/guardrails/answer.py",
+          "src/retrievers/__init__.py",
+          "src/retrievers/base.py",
+          "src/retrievers/context.py",
+          "src/retrievers/dense.py",
+          "src/retrievers/factory.py",
+          "src/retrievers/hybrid.py",
+          "src/retrievers/keyword.py",
+          "src/retrievers/reranker.py",
+          "src/tools/__init__.py",
+          "src/tools/retrieval.py",
+          "tests/__init__.py",
+          "tests/test_answer_guardrails.py",
+          "tests/test_baseline_evaluation.py",
+          "tests/test_cli_errors.py",
+          "tests/test_config.py",
+          "tests/test_context_builder.py",
+          "tests/test_dense_fallback.py",
+          "tests/test_hybrid_retrieval.py",
+          "tests/test_keyword_tokenization.py",
+          "tests/test_measure_tune.py",
+          "tests/test_phase0_evaluation.py",
+          "tests/test_phase0_v2_evaluation.py",
+          "tests/test_phase0_v3_evaluation.py",
+          "tests/test_r2_safety.py",
+          "tests/test_reranker.py",
+          "tests/test_retrieval.py",
+          "tests/test_retriever_agent.py",
+          "tests/test_retriever_contract.py",
+          "tests/test_rewriter_loop.py",
+          "tests/test_router.py",
+          "tests/test_thai_retrieval_integration.py",
+          "tests/test_track_a_answer_eval.py",
+          "tests/test_track_a_approval.py",
+          "tests/test_track_a_authorization.py",
+          "tests/test_track_a_closure.py",
+          "tests/test_track_a_closure_v3.py",
+          "tests/test_track_a_performance.py",
+          "tests/test_track_a_r1.py",
+          "tests/test_track_a_r3.py"
+        ],
+        "sha256": "f4b1fe9dc45fe6f48da32c501571ab54899bb6ac1f625e642dea040c45b10c3d",
+        "total_bytes": 848108
+      }
+    },
+    "top_k": 6
+  },
+  "metrics": {
+    "answer_quality": {
+      "answer_citation_coverage": 1.0,
+      "answer_citation_validity": 1.0,
+      "answer_relevance": 5.0,
+      "answer_repair_attempt_count": 6,
+      "answer_repair_dropped_claim_count": 1,
+      "answer_repair_failure_count": 1,
+      "case_count": 40,
+      "completeness": 4.933333333333334,
+      "degraded_answerable_count": 0,
+      "deterministic_unsupported_high_risk_claim_count": 0,
+      "faithfulness": 1.0,
+      "maximum_repair_attempts_per_case": 1,
+      "model_language_appropriateness": 1.0,
+      "model_unsupported_high_risk_claim_count": 0,
+      "negative_exact_not_found": 1.0,
+      "no_not_found_after_expected_evidence": 1.0,
+      "output_schema_encoding_validity": 1.0,
+      "route_correctness": 1.0,
+      "specific_data_discipline": 0.9666666666666667,
+      "thai_script_appropriateness": 1.0,
+      "unsupported_high_risk_claim_count": 0
+    },
+    "performance": {
+      "failures": [],
+      "passed": true
+    },
+    "post_track_a": {
+      "false_positive_rate": 0.2,
+      "hit_rate_at_k": 0.9,
+      "latency_avg_ms": 0.0,
+      "latency_p50_ms": 0.0,
+      "latency_p95_ms": 0.0,
+      "mrr": 0.9,
+      "not_found_discipline": 0.8,
+      "recall_at_k": 0.9
+    },
+    "pre_track_a": {
+      "false_positive_rate": 0.9,
+      "hit_rate_at_k": 0.7,
+      "latency_avg_ms": 649.4702604747999,
+      "latency_p50_ms": 556.7273959995873,
+      "latency_p95_ms": 1340.0569645492392,
+      "mrr": 0.7,
+      "not_found_discipline": 0.09999999999999998,
+      "recall_at_k": 0.6833333333333333
+    }
+  },
+  "next_track": "Enterprise Phase 1",
+  "parent_plan_update_eligible": true,
+  "phase0_checkpoint": {
+    "baseline_id": "enterprise-phase0-v3",
+    "manifest_sha256": "0c77cfe88e21f973feca4a32b65344b7574ec8796d9fbe939af3e114fab39fbd",
+    "results_sha256": "6f0379d888d947c3226f6bbce31366c795624f737800084b96c24770cc5d4130"
+  },
+  "schema_version": "track-a-r4-closure-assessment-v3",
+  "selected_profile": "track_a_balanced_v2",
+  "selected_profile_state": "closure_approved",
+  "status": "APPROVE"
+}

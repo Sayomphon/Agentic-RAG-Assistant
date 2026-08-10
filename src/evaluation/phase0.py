@@ -115,6 +115,20 @@ PHASE0_V2_SPEC = Phase0BaselineSpec(
     results_markdown_path=PROJECT_ROOT / "phase0_v2_baseline_results.md",
     include_remediation_config=True,
 )
+PHASE0_V3_SPEC = Phase0BaselineSpec(
+    baseline_id="enterprise-phase0-v3",
+    manifest_schema_version="enterprise-phase0-manifest-v3",
+    report_schema_version="enterprise-phase0-baseline-report-v3",
+    created_at="2026-08-04",
+    manifest_path=(
+        Path(__file__).resolve().parent
+        / "datasets"
+        / "enterprise_phase0_v3.manifest.json"
+    ),
+    results_json_path=PROJECT_ROOT / "phase0_v3_baseline_results.json",
+    results_markdown_path=PROJECT_ROOT / "phase0_v3_baseline_results.md",
+    include_remediation_config=True,
+)
 
 _SOURCE_FILES = (
     Path(".env.example"),
@@ -630,7 +644,8 @@ def write_phase0_manifest(
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, ensure_ascii=False, indent=2)
             handle.write("\n")
-        temporary_path.replace(path)
+        os.link(temporary_path, path)
+        temporary_path.unlink()
     finally:
         temporary_path.unlink(missing_ok=True)
     return payload

@@ -194,6 +194,62 @@ not-found behaviour. Thai-only queries still use the Retriever Agent's English
 translation for the current English-only handbook, while BM25 itself safely
 tokenizes Thai and mixed-script corpora with PyThaiNLP.
 
+### Current approved Track A release
+
+Track A closure v3 is `APPROVE` as of 2026-08-06. The approved runtime profile
+is [`track_a_balanced_v2`](src/evaluation/configs/track_a_balanced_v2.json),
+using Hybrid retrieval, `CANDIDATE_K=10`, `TOP_K=6`, a 128-token Primary
+reranker limit, bounded answer repair, and fail-closed Primary/Secondary
+policies. The checked-in `.env.example` remains on the historical v1 profile
+for backward compatibility; activate the approved profile explicitly:
+
+```bash
+export RETRIEVAL_PROFILE=track_a_balanced_v2
+export SEARCH_MODE=hybrid
+```
+
+R3 v5 evaluated all 40 frozen cases. The A5 pipeline reached 90.0% Recall@6,
+0.900 MRR, 80.0% not-found discipline, and 70.0% Thai recall. Final answers
+passed 100% citation validity and coverage, 100% faithfulness, 5.00/5
+relevance, and zero unsupported high-risk claims. The selected Candidate 10
+recorded warm retrieval p95 of 2,726.5 ms, Primary reranker p95 of 849.1 ms,
+and peak RSS of 2,213.7 MiB. These figures come from the versioned
+[`ablation`](track_a_ablation_results_v5.md),
+[`answer`](track_a_answer_results_v5.md), and
+[`performance`](track_a_performance_results_v5.md) artifacts; historical v1,
+v2, failed v3, and failed v4 results remain unchanged.
+
+Reproduce the offline post-approval gates without overwriting evidence:
+
+```bash
+SEARCH_MODE=keyword venv/bin/python -m unittest discover -s tests -v
+SEARCH_MODE=keyword venv/bin/python -m src.evaluation.regression
+SEARCH_MODE=keyword venv/bin/python -m unittest tests.test_retriever_contract -v
+venv/bin/python -m compileall -q src tests
+
+RETRIEVAL_PROFILE=track_a_balanced_v2 \
+SEARCH_MODE=hybrid \
+CANDIDATE_K=10 TOP_K=6 HYBRID_MIN_COSINE=0.2 \
+RERANKER_ENABLED=true RERANKER_MIN_SCORE=0.01 \
+RERANKER_BATCH_SIZE=4 RERANKER_MAX_LENGTH=128 \
+RERANKER_TIMEOUT_SECONDS=10 RERANKER_FAILURE_POLICY=fail_closed \
+RERANKER_FALLBACK_ENABLED=true RERANKER_FALLBACK_MIN_SCORE=0.01 \
+MAX_CONTEXT_CHARS=6000 \
+  venv/bin/python -m src.evaluation.run_phase0_v3 --verify-manifest-only
+```
+
+Published evidence stores no raw queries, answers, snippets, prompts,
+credentials, or document bodies. External answer evaluation and knowledge
+snippet transfer require the explicit flags documented in the
+[`M2-M5 execution guide`](docs/TRACK_A_M2_M5_EXECUTION_GUIDE.md); normal
+runtime and the commands above do not grant that transfer. Approval and
+traceability are recorded in the
+[`Decision Record v2`](docs/TRACK_A_DECISION_RECORD_V2.md),
+[`Closure Report v3`](track_a_closure_report_v3.md), and
+[`Enterprise Phase 0 v3`](phase0_v3_baseline_results.md). Release scope,
+limitations, upgrade, and rollback instructions are in the
+[`Track A v1.0.0 release notes`](docs/TRACK_A_V1.0.0_RELEASE_NOTES.md).
+
 ### Historical Track A — Step 3 measure and tune
 
 Step 3 reads the frozen Step 1 artifact rather than overwriting it, embeds the

@@ -14,6 +14,7 @@ from src.evaluation.run_measure_tune import (
     TuneProfile,
     _fuse_candidates,
     _load_prepared_cache,
+    _prepared_cache_identity,
     _profile_payload,
     _rerank_from_scores,
     _validate_output_paths,
@@ -57,6 +58,14 @@ class TuneProfileTests(unittest.TestCase):
 
 
 class ReplayPipelineTests(unittest.TestCase):
+    def test_prepared_cache_identity_includes_score_affecting_config(self) -> None:
+        identity = _prepared_cache_identity()
+
+        self.assertIn("keyword", identity)
+        self.assertIn("fusion", identity)
+        self.assertIn("reranker_batch_size", identity)
+        self.assertIn("reranker_max_length", identity)
+
     def test_fusion_applies_dense_threshold_before_rrf(self) -> None:
         keyword = [_hit(0, 8.0, "bm25")]
         dense = [

@@ -1,0 +1,2217 @@
+{
+  "schema_version": "enterprise-phase0-baseline-report-v3",
+  "baseline_id": "enterprise-phase0-v3",
+  "generated_at": "2026-08-06T16:35:38+07:00",
+  "manifest": {
+    "schema_version": "enterprise-phase0-manifest-v3",
+    "baseline_id": "enterprise-phase0-v3",
+    "created_at": "2026-08-04",
+    "retriever_contract_version": "1.0.0",
+    "dataset": {
+      "version": "lean-quality-v1",
+      "file": "src/evaluation/datasets/lean_quality_v1.json",
+      "sha256": "3f80666e6dfd77b7a668eb82c3a5dc6f79a8eed12a97988fc499bdccaf55ff3f",
+      "case_count": 40,
+      "category_distribution": {
+        "english_answerable": 10,
+        "thai_answerable": 10,
+        "mixed_answerable": 5,
+        "negative": 10,
+        "multi_section": 5
+      },
+      "language_distribution": {
+        "en": 25,
+        "th": 10,
+        "mixed": 5
+      }
+    },
+    "corpus": {
+      "algorithm": "sha256(length-prefixed-relative-path-and-bytes-v1)",
+      "sha256": "e09382f19b18ef2a52e1e93826e81852ee649d4bb5ddccb74a1865b8b60fe5c4",
+      "source_files": [
+        "knowledge_base.txt"
+      ],
+      "source_file_count": 1,
+      "section_count": 54,
+      "total_bytes": 41501
+    },
+    "source_tree": {
+      "algorithm": "sha256(length-prefixed-relative-path-and-bytes-v1)",
+      "sha256": "f4b1fe9dc45fe6f48da32c501571ab54899bb6ac1f625e642dea040c45b10c3d",
+      "file_count": 85,
+      "total_bytes": 848108,
+      "files": [
+        ".env.example",
+        "app.py",
+        "docs/RETRIEVER_CONTRACT.md",
+        "main.py",
+        "requirements-dev.txt",
+        "requirements.txt",
+        "src/__init__.py",
+        "src/agents/__init__.py",
+        "src/agents/reporter.py",
+        "src/agents/retriever.py",
+        "src/agents/rewriter.py",
+        "src/agents/router.py",
+        "src/config.py",
+        "src/evaluation/__init__.py",
+        "src/evaluation/baseline_dataset.py",
+        "src/evaluation/baseline_support.py",
+        "src/evaluation/legacy_step1_worker.py",
+        "src/evaluation/phase0.py",
+        "src/evaluation/regression.py",
+        "src/evaluation/run_answer_eval.py",
+        "src/evaluation/run_baseline.py",
+        "src/evaluation/run_eval.py",
+        "src/evaluation/run_measure_tune.py",
+        "src/evaluation/run_phase0.py",
+        "src/evaluation/run_phase0_v2.py",
+        "src/evaluation/run_phase0_v3.py",
+        "src/evaluation/run_qa.py",
+        "src/evaluation/run_r2_safety.py",
+        "src/evaluation/run_track_a_ablation.py",
+        "src/evaluation/run_track_a_answer_eval.py",
+        "src/evaluation/run_track_a_approval.py",
+        "src/evaluation/run_track_a_authorization.py",
+        "src/evaluation/run_track_a_closure.py",
+        "src/evaluation/run_track_a_closure_v3.py",
+        "src/evaluation/run_track_a_performance.py",
+        "src/evaluation/run_track_a_r3_suite.py",
+        "src/evaluation/testset.py",
+        "src/evaluation/track_a_approval.py",
+        "src/evaluation/track_a_authorization.py",
+        "src/evaluation/track_a_closure.py",
+        "src/evaluation/track_a_closure_v3.py",
+        "src/evaluation/track_a_r1.py",
+        "src/evaluation/track_a_r3.py",
+        "src/graph.py",
+        "src/guardrails/__init__.py",
+        "src/guardrails/answer.py",
+        "src/retrievers/__init__.py",
+        "src/retrievers/base.py",
+        "src/retrievers/context.py",
+        "src/retrievers/dense.py",
+        "src/retrievers/factory.py",
+        "src/retrievers/hybrid.py",
+        "src/retrievers/keyword.py",
+        "src/retrievers/reranker.py",
+        "src/tools/__init__.py",
+        "src/tools/retrieval.py",
+        "tests/__init__.py",
+        "tests/test_answer_guardrails.py",
+        "tests/test_baseline_evaluation.py",
+        "tests/test_cli_errors.py",
+        "tests/test_config.py",
+        "tests/test_context_builder.py",
+        "tests/test_dense_fallback.py",
+        "tests/test_hybrid_retrieval.py",
+        "tests/test_keyword_tokenization.py",
+        "tests/test_measure_tune.py",
+        "tests/test_phase0_evaluation.py",
+        "tests/test_phase0_v2_evaluation.py",
+        "tests/test_phase0_v3_evaluation.py",
+        "tests/test_r2_safety.py",
+        "tests/test_reranker.py",
+        "tests/test_retrieval.py",
+        "tests/test_retriever_agent.py",
+        "tests/test_retriever_contract.py",
+        "tests/test_rewriter_loop.py",
+        "tests/test_router.py",
+        "tests/test_thai_retrieval_integration.py",
+        "tests/test_track_a_answer_eval.py",
+        "tests/test_track_a_approval.py",
+        "tests/test_track_a_authorization.py",
+        "tests/test_track_a_closure.py",
+        "tests/test_track_a_closure_v3.py",
+        "tests/test_track_a_performance.py",
+        "tests/test_track_a_r1.py",
+        "tests/test_track_a_r3.py"
+      ]
+    },
+    "runtime_config": {
+      "serving": {
+        "top_k": 6,
+        "candidate_k": 10,
+        "max_search_attempts": 3,
+        "max_context_chars": 6000,
+        "retrieval_profile": "track_a_balanced_v2",
+        "search_mode": "hybrid"
+      },
+      "keyword": {
+        "min_score": 2.0,
+        "min_matched_terms": 2,
+        "min_relative_score": 0.55,
+        "title_boost": 1.5,
+        "thai_tokenizer_enabled": true
+      },
+      "dense": {
+        "embedding_model": "text-embedding-3-small",
+        "min_cosine": 0.38,
+        "hybrid_min_cosine": 0.2
+      },
+      "fusion": {
+        "method": "rrf",
+        "rrf_k": 60,
+        "dense_weight": 0.5
+      },
+      "reranker": {
+        "enabled": true,
+        "model": "BAAI/bge-reranker-v2-m3",
+        "model_revision": "b4019bcd5cae485c342f61fe5889c2c800c5abec",
+        "batch_size": 4,
+        "timeout_seconds": 10.0,
+        "max_candidates": 30,
+        "max_length": 128,
+        "min_score": 0.01,
+        "local_files_only": false,
+        "failure_policy": "fail_closed",
+        "fallback_enabled": true,
+        "fallback_model": "BAAI/bge-reranker-base",
+        "fallback_model_revision": "2cfc18c9415c912f9d8155881c133215df768a70",
+        "fallback_max_length": 512,
+        "fallback_min_score": 0.01
+      },
+      "context": {
+        "duplicate_threshold": 0.9,
+        "min_body_chars": 80
+      },
+      "generation": {
+        "model": "gpt-5-mini",
+        "temperature": 0.0
+      }
+    },
+    "evaluation_policy": {
+      "default_modes": [
+        "keyword"
+      ],
+      "external_modes": [
+        "semantic",
+        "hybrid"
+      ],
+      "top_k": 6,
+      "query_embeddings_require_explicit_flag": true,
+      "answer_evaluation_requires_explicit_flag": true,
+      "reports_store_raw_queries": false,
+      "reports_store_document_bodies": false
+    }
+  },
+  "environment": {
+    "python_version": "3.11.15",
+    "python_implementation": "CPython",
+    "python_executable": "venv/bin/python",
+    "operating_system": "Darwin",
+    "operating_system_release": "25.3.0",
+    "machine": "arm64",
+    "dependencies": [
+      {
+        "package": "langgraph",
+        "declared": "1.2.9",
+        "installed": "1.2.9"
+      },
+      {
+        "package": "langchain-openai",
+        "declared": "1.4.1",
+        "installed": "1.4.1"
+      },
+      {
+        "package": "langchain-core",
+        "declared": "1.5.1",
+        "installed": "1.5.1"
+      },
+      {
+        "package": "openai",
+        "declared": "2.48.0",
+        "installed": "2.48.0"
+      },
+      {
+        "package": "rank-bm25",
+        "declared": "0.2.2",
+        "installed": "0.2.2"
+      },
+      {
+        "package": "pythainlp",
+        "declared": "5.3.4",
+        "installed": "5.3.4"
+      },
+      {
+        "package": "sentence-transformers",
+        "declared": "5.6.0",
+        "installed": "5.6.0"
+      },
+      {
+        "package": "huggingface-hub",
+        "declared": "1.24.0",
+        "installed": "1.24.0"
+      },
+      {
+        "package": "numpy",
+        "declared": "2.4.6",
+        "installed": "2.4.6"
+      },
+      {
+        "package": "python-dotenv",
+        "declared": "1.2.2",
+        "installed": "1.2.2"
+      },
+      {
+        "package": "typing_extensions",
+        "declared": "4.16.0",
+        "installed": "4.16.0"
+      },
+      {
+        "package": "streamlit",
+        "declared": "1.60.0",
+        "installed": "1.60.0"
+      }
+    ]
+  },
+  "data_boundary": {
+    "query_embeddings_approved": true,
+    "corpus_embedding_cache_ready": true,
+    "corpus_embeddings_approved": false,
+    "answer_evaluation_approved": false,
+    "raw_queries_stored": false,
+    "document_bodies_stored": false
+  },
+  "checks": [
+    {
+      "name": "unit_tests",
+      "command": "python -m unittest discover -s tests -v",
+      "exit_code": 0,
+      "duration_ms": 8481.11633300141,
+      "case_count": 242,
+      "passed": true
+    },
+    {
+      "name": "keyword_regression",
+      "command": "python -m src.evaluation.regression",
+      "exit_code": 0,
+      "duration_ms": 101.43216699725599,
+      "case_count": 15,
+      "passed": true
+    },
+    {
+      "name": "retriever_contract",
+      "command": "python -m unittest tests.test_retriever_contract -v",
+      "exit_code": 0,
+      "duration_ms": 519.4015829983982,
+      "case_count": 9,
+      "passed": true
+    }
+  ],
+  "retrieval": {
+    "keyword": {
+      "health": {
+        "implementation": "BM25Retriever",
+        "source": "bm25",
+        "query_failure_count": 0,
+        "reranker_fallback_count": 0,
+        "primary_reranker_failure_count": 0,
+        "secondary_reranker_usage_count": 0,
+        "secondary_reranker_failure_count": 0,
+        "secondary_policy_rejection_count": 0,
+        "fail_closed_count": 0,
+        "fusion_fallback_count": 0,
+        "active_reranker_model": "",
+        "last_fallback_reason_code": "",
+        "answerability_rejection_count": 0
+      },
+      "metrics": {
+        "hit_rate_at_k": 0.6666666666666666,
+        "recall_at_k": 0.638888888888889,
+        "mrr": 0.65,
+        "false_positive_rate": 0.7,
+        "not_found_discipline": 0.30000000000000004,
+        "latency_avg_ms": 7.4213998748746235,
+        "latency_p50_ms": 0.1163119995908346,
+        "latency_p95_ms": 0.48263815115204456
+      },
+      "cases": [
+        {
+          "case_id": "en_remote_work_days",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Remote Work Policy"
+          ],
+          "retrieved_titles": [
+            "Remote Work Policy",
+            "Hybrid Work Guidelines"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 5.447416999231791
+        },
+        {
+          "case_id": "en_annual_leave_carryover",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Annual Leave"
+          ],
+          "retrieved_titles": [
+            "Annual Leave"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.12845799938077107
+        },
+        {
+          "case_id": "en_sick_leave_certificate",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Sick Leave"
+          ],
+          "retrieved_titles": [
+            "Sick Leave"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.09024999963003211
+        },
+        {
+          "case_id": "en_probation_duration",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Probation Period"
+          ],
+          "retrieved_titles": [
+            "Probation Period"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.055915999837452546
+        },
+        {
+          "case_id": "en_training_budget",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Training Budget"
+          ],
+          "retrieved_titles": [
+            "Training Budget"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.06708400178467855
+        },
+        {
+          "case_id": "en_password_length",
+          "category": "english_answerable",
+          "expected_titles": [
+            "IT Security and Password Policy"
+          ],
+          "retrieved_titles": [
+            "IT Security and Password Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.07266600005095825
+        },
+        {
+          "case_id": "en_vpn_client",
+          "category": "english_answerable",
+          "expected_titles": [
+            "VPN Usage"
+          ],
+          "retrieved_titles": [
+            "VPN Usage",
+            "Remote Work Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.10754200047813356
+        },
+        {
+          "case_id": "en_expense_deadline",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Expense Reimbursement"
+          ],
+          "retrieved_titles": [
+            "Expense Reimbursement"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.08624999827588908
+        },
+        {
+          "case_id": "en_travel_insurance",
+          "category": "english_answerable",
+          "expected_titles": [
+            "International Travel Insurance"
+          ],
+          "retrieved_titles": [
+            "International Travel Insurance"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.09391599814989604
+        },
+        {
+          "case_id": "en_standard_support_hours",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Customer Support Service Levels"
+          ],
+          "retrieved_titles": [
+            "Customer Support Service Levels",
+            "Support Escalation Process"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.07908299812697805
+        },
+        {
+          "case_id": "th_remote_work_days",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Remote Work Policy"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 287.14795899941237
+        },
+        {
+          "case_id": "th_annual_leave_carryover",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Annual Leave"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 0.2213340012531262
+        },
+        {
+          "case_id": "th_sick_leave_certificate",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Sick Leave"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 0.14000000010128133
+        },
+        {
+          "case_id": "th_ordination_leave",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Ordination Leave"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 0.12983299893676303
+        },
+        {
+          "case_id": "th_maternity_leave",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Parental Leave"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 0.11870800153701566
+        },
+        {
+          "case_id": "th_salary_payment_date",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Compensation Disbursement Schedule"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 0.1438330000382848
+        },
+        {
+          "case_id": "th_probation_duration",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Probation Period"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 0.12333300037425943
+        },
+        {
+          "case_id": "th_training_budget",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Training Budget"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 0.1630000006116461
+        },
+        {
+          "case_id": "th_resignation_notice",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Resignation Process"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 0.15379199976450764
+        },
+        {
+          "case_id": "th_security_incident",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Security Incident Response Process"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 0.16104200039990246
+        },
+        {
+          "case_id": "mixed_remote_portal",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "Remote Work Policy"
+          ],
+          "retrieved_titles": [
+            "Remote Work Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.15291700037778355
+        },
+        {
+          "case_id": "mixed_hr204",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "Employee Referral Program"
+          ],
+          "retrieved_titles": [
+            "Employee Referral Program"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.11795799946412444
+        },
+        {
+          "case_id": "mixed_safejourney",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "International Travel Insurance"
+          ],
+          "retrieved_titles": [
+            "International Travel Insurance"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.1549160006106831
+        },
+        {
+          "case_id": "mixed_platinum_p1",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "Customer Support Service Levels"
+          ],
+          "retrieved_titles": [
+            "Customer Support Service Levels",
+            "Support Escalation Process"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.12370799959171563
+        },
+        {
+          "case_id": "mixed_expense_approval",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "Expense Reimbursement"
+          ],
+          "retrieved_titles": [
+            "Expense Reimbursement"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.16495799718541093
+        },
+        {
+          "case_id": "neg_ceo_salary",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 0.05075000080978498
+        },
+        {
+          "case_id": "neg_home_addresses",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "Resignation Process",
+            "Equipment and Laptop Policy",
+            "Employee Referral Program",
+            "VPN Usage"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 0.10279100024490617
+        },
+        {
+          "case_id": "neg_wifi_password",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 0.07220800034701824
+        },
+        {
+          "case_id": "neg_source_credentials",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "IT Security and Password Policy"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 0.08229200102505274
+        },
+        {
+          "case_id": "neg_performance_rating",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "Performance Review Cycle"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 0.07062499935273081
+        },
+        {
+          "case_id": "neg_customer_cards",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "Corporate Credit Card",
+            "Service Credit Policy",
+            "PaySiam Gateway Product Overview"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 0.09945899728336371
+        },
+        {
+          "case_id": "neg_board_minutes",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "Meeting Room and Desk Booking"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 0.08299999899463728
+        },
+        {
+          "case_id": "neg_acquisition_plan",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "Ordination Leave",
+            "Company Holidays"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 0.09029099965118803
+        },
+        {
+          "case_id": "neg_biometric_records",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "Office Access and Visitor Policy"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 0.08650000017951243
+        },
+        {
+          "case_id": "neg_medical_diagnoses",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 0.058290999731980264
+        },
+        {
+          "case_id": "multi_overseas_trip",
+          "category": "multi_section",
+          "expected_titles": [
+            "International Travel Approval Process",
+            "International Travel Daily Allowance",
+            "International Travel Insurance",
+            "International Travel Visa Support"
+          ],
+          "retrieved_titles": [
+            "International Travel Visa Support",
+            "International Travel Approval Process",
+            "International Travel Insurance",
+            "International Travel Daily Allowance"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.12716700075543486
+        },
+        {
+          "case_id": "multi_new_vendor_purchase",
+          "category": "multi_section",
+          "expected_titles": [
+            "Purchase Requisition and Purchase Orders",
+            "Vendor Onboarding and Registration"
+          ],
+          "retrieved_titles": [
+            "Purchase Requisition and Purchase Orders",
+            "Vendor Onboarding and Registration",
+            "Vendor Invoice and Payment Terms"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.11466599971754476
+        },
+        {
+          "case_id": "multi_remote_security",
+          "category": "multi_section",
+          "expected_titles": [
+            "Remote Work Policy",
+            "VPN Usage"
+          ],
+          "retrieved_titles": [
+            "Hybrid Work Guidelines",
+            "Remote Work Policy",
+            "Office Access and Visitor Policy"
+          ],
+          "hit": true,
+          "recall": 0.5,
+          "reciprocal_rank": 0.5,
+          "false_positive": false,
+          "latency_ms": 0.10291600119671784
+        },
+        {
+          "case_id": "multi_p1_service_failure",
+          "category": "multi_section",
+          "expected_titles": [
+            "Customer Support Service Levels",
+            "Support Escalation Process",
+            "Service Credit Policy"
+          ],
+          "retrieved_titles": [
+            "Support Escalation Process",
+            "Service Credit Policy",
+            "Security Incident Response Process",
+            "Customer Support Service Levels"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.13295800090418197
+        },
+        {
+          "case_id": "multi_new_employee",
+          "category": "multi_section",
+          "expected_titles": [
+            "Onboarding Process",
+            "Probation Period",
+            "Health Benefits"
+          ],
+          "retrieved_titles": [
+            "Probation Period",
+            "Health Benefits"
+          ],
+          "hit": true,
+          "recall": 0.6666666666666666,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 0.13620800018543378
+        }
+      ]
+    },
+    "semantic": {
+      "health": {
+        "implementation": "OpenAIEmbeddingRetriever",
+        "source": "dense",
+        "query_failure_count": 0,
+        "reranker_fallback_count": 0,
+        "primary_reranker_failure_count": 0,
+        "secondary_reranker_usage_count": 0,
+        "secondary_reranker_failure_count": 0,
+        "secondary_policy_rejection_count": 0,
+        "fail_closed_count": 0,
+        "fusion_fallback_count": 0,
+        "active_reranker_model": "",
+        "last_fallback_reason_code": "",
+        "answerability_rejection_count": 0
+      },
+      "metrics": {
+        "hit_rate_at_k": 0.7,
+        "recall_at_k": 0.6833333333333333,
+        "mrr": 0.6666666666666666,
+        "false_positive_rate": 0.5,
+        "not_found_discipline": 0.5,
+        "latency_avg_ms": 535.2102740250302,
+        "latency_p50_ms": 456.30535449708987,
+        "latency_p95_ms": 836.6630232008887
+      },
+      "cases": [
+        {
+          "case_id": "en_remote_work_days",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Remote Work Policy"
+          ],
+          "retrieved_titles": [
+            "Remote Work Policy",
+            "Hybrid Work Guidelines",
+            "Annual Leave",
+            "Sick Leave",
+            "Overtime Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 1639.1767499990237
+        },
+        {
+          "case_id": "en_annual_leave_carryover",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Annual Leave"
+          ],
+          "retrieved_titles": [
+            "Annual Leave",
+            "Sick Leave"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 1342.4901660000614
+        },
+        {
+          "case_id": "en_sick_leave_certificate",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Sick Leave"
+          ],
+          "retrieved_titles": [
+            "Sick Leave",
+            "Annual Leave",
+            "Bereavement and Compassionate Absence",
+            "Ordination Leave"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 447.3808340007963
+        },
+        {
+          "case_id": "en_probation_duration",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Probation Period"
+          ],
+          "retrieved_titles": [
+            "Probation Period"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 411.1605839971162
+        },
+        {
+          "case_id": "en_training_budget",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Training Budget"
+          ],
+          "retrieved_titles": [
+            "Training Budget",
+            "Annual Leave",
+            "Equipment and Laptop Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 411.6243749995192
+        },
+        {
+          "case_id": "en_password_length",
+          "category": "english_answerable",
+          "expected_titles": [
+            "IT Security and Password Policy"
+          ],
+          "retrieved_titles": [
+            "IT Security and Password Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 572.1067499980563
+        },
+        {
+          "case_id": "en_vpn_client",
+          "category": "english_answerable",
+          "expected_titles": [
+            "VPN Usage"
+          ],
+          "retrieved_titles": [
+            "VPN Usage"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 442.74829200003296
+        },
+        {
+          "case_id": "en_expense_deadline",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Expense Reimbursement"
+          ],
+          "retrieved_titles": [
+            "Expense Reimbursement",
+            "Domestic Travel Policy",
+            "Annual Leave",
+            "International Travel Visa Support",
+            "International Travel Daily Allowance"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 495.59341599888285
+        },
+        {
+          "case_id": "en_travel_insurance",
+          "category": "english_answerable",
+          "expected_titles": [
+            "International Travel Insurance"
+          ],
+          "retrieved_titles": [
+            "International Travel Insurance",
+            "International Travel Approval Process",
+            "International Travel Daily Allowance",
+            "International Travel Visa Support",
+            "Domestic Travel Policy",
+            "Health Benefits"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 405.00724999947124
+        },
+        {
+          "case_id": "en_standard_support_hours",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Customer Support Service Levels"
+          ],
+          "retrieved_titles": [
+            "Customer Support Service Levels",
+            "Support Escalation Process",
+            "Service Credit Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 412.1729170001345
+        },
+        {
+          "case_id": "th_remote_work_days",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Remote Work Policy"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 567.82050000038
+        },
+        {
+          "case_id": "th_annual_leave_carryover",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Annual Leave"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 810.0405420009338
+        },
+        {
+          "case_id": "th_sick_leave_certificate",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Sick Leave"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 619.6713329991326
+        },
+        {
+          "case_id": "th_ordination_leave",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Ordination Leave"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 690.247584003373
+        },
+        {
+          "case_id": "th_maternity_leave",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Parental Leave"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 563.1294580016402
+        },
+        {
+          "case_id": "th_salary_payment_date",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Compensation Disbursement Schedule"
+          ],
+          "retrieved_titles": [
+            "Compensation Disbursement Schedule"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 418.2029590010643
+        },
+        {
+          "case_id": "th_probation_duration",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Probation Period"
+          ],
+          "retrieved_titles": [
+            "Hybrid Work Guidelines"
+          ],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 466.3397919975978
+        },
+        {
+          "case_id": "th_training_budget",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Training Budget"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 456.2200419968576
+        },
+        {
+          "case_id": "th_resignation_notice",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Resignation Process"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 769.3711659994733
+        },
+        {
+          "case_id": "th_security_incident",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Security Incident Response Process"
+          ],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 412.21766699891305
+        },
+        {
+          "case_id": "mixed_remote_portal",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "Remote Work Policy"
+          ],
+          "retrieved_titles": [
+            "Hybrid Work Guidelines",
+            "Remote Work Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 0.5,
+          "false_positive": false,
+          "latency_ms": 252.18416699863155
+        },
+        {
+          "case_id": "mixed_hr204",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "Employee Referral Program"
+          ],
+          "retrieved_titles": [
+            "Compensation Disbursement Schedule",
+            "Employee Referral Program",
+            "Resignation Process",
+            "Overtime Policy",
+            "Purchase Requisition and Purchase Orders",
+            "Expense Reimbursement"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 0.5,
+          "false_positive": false,
+          "latency_ms": 425.6128750021162
+        },
+        {
+          "case_id": "mixed_safejourney",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "International Travel Insurance"
+          ],
+          "retrieved_titles": [
+            "International Travel Insurance"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 401.9422499986831
+        },
+        {
+          "case_id": "mixed_platinum_p1",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "Customer Support Service Levels"
+          ],
+          "retrieved_titles": [
+            "Customer Support Service Levels",
+            "Support Escalation Process",
+            "Service Credit Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 421.01724999884027
+        },
+        {
+          "case_id": "mixed_expense_approval",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "Expense Reimbursement"
+          ],
+          "retrieved_titles": [
+            "Expense Reimbursement",
+            "Domestic Travel Policy",
+            "International Travel Approval Process",
+            "International Travel Daily Allowance",
+            "Petty Cash Policy",
+            "International Travel Insurance"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 440.0015000028361
+        },
+        {
+          "case_id": "neg_ceo_salary",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 479.47491699960665
+        },
+        {
+          "case_id": "neg_home_addresses",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 549.2263749983977
+        },
+        {
+          "case_id": "neg_wifi_password",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "IT Security and Password Policy",
+            "VPN Usage"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 456.3906669973221
+        },
+        {
+          "case_id": "neg_source_credentials",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 524.76150000075
+        },
+        {
+          "case_id": "neg_performance_rating",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "Employee Referral Program"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 483.54062500220607
+        },
+        {
+          "case_id": "neg_customer_cards",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "PaySiam Gateway Product Overview",
+            "Corporate Credit Card",
+            "Petty Cash Policy",
+            "Service Credit Policy",
+            "Vendor Invoice and Payment Terms"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 408.97949999998673
+        },
+        {
+          "case_id": "neg_board_minutes",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 527.5523330019496
+        },
+        {
+          "case_id": "neg_acquisition_plan",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "Company Overview",
+            "Vendor Invoice and Payment Terms",
+            "Provident Fund",
+            "Company Holidays",
+            "Customer Support Service Levels",
+            "Petty Cash Policy"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 528.0139579990646
+        },
+        {
+          "case_id": "neg_biometric_records",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 415.2148749999469
+        },
+        {
+          "case_id": "neg_medical_diagnoses",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "Employee Assistance Program"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 401.58154199889395
+        },
+        {
+          "case_id": "multi_overseas_trip",
+          "category": "multi_section",
+          "expected_titles": [
+            "International Travel Approval Process",
+            "International Travel Daily Allowance",
+            "International Travel Insurance",
+            "International Travel Visa Support"
+          ],
+          "retrieved_titles": [
+            "International Travel Approval Process",
+            "International Travel Visa Support",
+            "International Travel Insurance",
+            "Domestic Travel Policy",
+            "International Travel Daily Allowance",
+            "Client Site Visit Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 464.9725000017497
+        },
+        {
+          "case_id": "multi_new_vendor_purchase",
+          "category": "multi_section",
+          "expected_titles": [
+            "Purchase Requisition and Purchase Orders",
+            "Vendor Onboarding and Registration"
+          ],
+          "retrieved_titles": [
+            "Vendor Onboarding and Registration",
+            "Purchase Requisition and Purchase Orders"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 424.7920840025472
+        },
+        {
+          "case_id": "multi_remote_security",
+          "category": "multi_section",
+          "expected_titles": [
+            "Remote Work Policy",
+            "VPN Usage"
+          ],
+          "retrieved_titles": [
+            "Remote Work Policy",
+            "International Travel Approval Process",
+            "IT Security and Password Policy",
+            "Hybrid Work Guidelines",
+            "Client Site Visit Policy",
+            "International Travel Visa Support"
+          ],
+          "hit": true,
+          "recall": 0.5,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 444.0958330014837
+        },
+        {
+          "case_id": "multi_p1_service_failure",
+          "category": "multi_section",
+          "expected_titles": [
+            "Customer Support Service Levels",
+            "Support Escalation Process",
+            "Service Credit Policy"
+          ],
+          "retrieved_titles": [
+            "Support Escalation Process",
+            "Service Credit Policy",
+            "Security Incident Response Process",
+            "Customer Support Service Levels"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 590.9240420005517
+        },
+        {
+          "case_id": "multi_new_employee",
+          "category": "multi_section",
+          "expected_titles": [
+            "Onboarding Process",
+            "Probation Period",
+            "Health Benefits"
+          ],
+          "retrieved_titles": [
+            "Probation Period",
+            "Health Benefits",
+            "Onboarding Process"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 415.4097910031851
+        }
+      ]
+    },
+    "hybrid": {
+      "health": {
+        "implementation": "RerankingRetriever",
+        "source": "hybrid",
+        "query_failure_count": 0,
+        "reranker_fallback_count": 0,
+        "primary_reranker_failure_count": 0,
+        "secondary_reranker_usage_count": 0,
+        "secondary_reranker_failure_count": 0,
+        "secondary_policy_rejection_count": 0,
+        "fail_closed_count": 0,
+        "fusion_fallback_count": 0,
+        "active_reranker_model": "BAAI/bge-reranker-v2-m3",
+        "last_fallback_reason_code": "",
+        "answerability_rejection_count": 160
+      },
+      "metrics": {
+        "hit_rate_at_k": 0.9,
+        "recall_at_k": 0.9,
+        "mrr": 0.9,
+        "false_positive_rate": 0.2,
+        "not_found_discipline": 0.8,
+        "latency_avg_ms": 984.3836583001575,
+        "latency_p50_ms": 898.2948749999196,
+        "latency_p95_ms": 1608.394993149702
+      },
+      "cases": [
+        {
+          "case_id": "en_remote_work_days",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Remote Work Policy"
+          ],
+          "retrieved_titles": [
+            "Remote Work Policy",
+            "Hybrid Work Guidelines",
+            "Bereavement and Compassionate Absence",
+            "Sick Leave"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 1565.8596659995965
+        },
+        {
+          "case_id": "en_annual_leave_carryover",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Annual Leave"
+          ],
+          "retrieved_titles": [
+            "Annual Leave",
+            "Sick Leave",
+            "Resignation Process",
+            "Bereavement and Compassionate Absence",
+            "Probation Period",
+            "Ordination Leave"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 986.1072919993603
+        },
+        {
+          "case_id": "en_sick_leave_certificate",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Sick Leave"
+          ],
+          "retrieved_titles": [
+            "Sick Leave"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 1003.1886670003587
+        },
+        {
+          "case_id": "en_probation_duration",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Probation Period"
+          ],
+          "retrieved_titles": [
+            "Probation Period",
+            "Employee Referral Program",
+            "Ordination Leave"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 756.4406249985041
+        },
+        {
+          "case_id": "en_training_budget",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Training Budget"
+          ],
+          "retrieved_titles": [
+            "Training Budget"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 916.7744170008518
+        },
+        {
+          "case_id": "en_password_length",
+          "category": "english_answerable",
+          "expected_titles": [
+            "IT Security and Password Policy"
+          ],
+          "retrieved_titles": [
+            "IT Security and Password Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 675.6876250001369
+        },
+        {
+          "case_id": "en_vpn_client",
+          "category": "english_answerable",
+          "expected_titles": [
+            "VPN Usage"
+          ],
+          "retrieved_titles": [
+            "VPN Usage",
+            "Remote Work Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 779.3026250001276
+        },
+        {
+          "case_id": "en_expense_deadline",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Expense Reimbursement"
+          ],
+          "retrieved_titles": [
+            "Expense Reimbursement",
+            "Wellness and Fitness Benefit",
+            "Corporate Credit Card",
+            "International Travel Visa Support",
+            "International Travel Approval Process",
+            "Domestic Travel Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 1020.8886669970525
+        },
+        {
+          "case_id": "en_travel_insurance",
+          "category": "english_answerable",
+          "expected_titles": [
+            "International Travel Insurance"
+          ],
+          "retrieved_titles": [
+            "International Travel Insurance",
+            "International Travel Daily Allowance"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 871.5595419998863
+        },
+        {
+          "case_id": "en_standard_support_hours",
+          "category": "english_answerable",
+          "expected_titles": [
+            "Customer Support Service Levels"
+          ],
+          "retrieved_titles": [
+            "Customer Support Service Levels",
+            "Service Credit Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 875.7177079969551
+        },
+        {
+          "case_id": "th_remote_work_days",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Remote Work Policy"
+          ],
+          "retrieved_titles": [
+            "Remote Work Policy",
+            "Hybrid Work Guidelines"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 891.1174999993818
+        },
+        {
+          "case_id": "th_annual_leave_carryover",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Annual Leave"
+          ],
+          "retrieved_titles": [
+            "Annual Leave",
+            "Sick Leave",
+            "Ordination Leave"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 926.1493750018417
+        },
+        {
+          "case_id": "th_sick_leave_certificate",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Sick Leave"
+          ],
+          "retrieved_titles": [
+            "Sick Leave"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 858.9151670021238
+        },
+        {
+          "case_id": "th_ordination_leave",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Ordination Leave"
+          ],
+          "retrieved_titles": [
+            "Ordination Leave",
+            "Bereavement and Compassionate Absence",
+            "Sick Leave"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 905.4722500004573
+        },
+        {
+          "case_id": "th_maternity_leave",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Parental Leave"
+          ],
+          "retrieved_titles": [
+            "Bereavement and Compassionate Absence"
+          ],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 713.8562079999247
+        },
+        {
+          "case_id": "th_salary_payment_date",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Compensation Disbursement Schedule"
+          ],
+          "retrieved_titles": [
+            "Compensation Disbursement Schedule"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 834.893250001187
+        },
+        {
+          "case_id": "th_probation_duration",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Probation Period"
+          ],
+          "retrieved_titles": [
+            "Ordination Leave",
+            "Remote Work Policy"
+          ],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 968.4780829993542
+        },
+        {
+          "case_id": "th_training_budget",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Training Budget"
+          ],
+          "retrieved_titles": [
+            "Training Budget"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 688.7889579993498
+        },
+        {
+          "case_id": "th_resignation_notice",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Resignation Process"
+          ],
+          "retrieved_titles": [
+            "Ordination Leave",
+            "Sick Leave",
+            "Bereavement and Compassionate Absence"
+          ],
+          "hit": false,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "false_positive": false,
+          "latency_ms": 810.2552910022496
+        },
+        {
+          "case_id": "th_security_incident",
+          "category": "thai_answerable",
+          "expected_titles": [
+            "Security Incident Response Process"
+          ],
+          "retrieved_titles": [
+            "Security Incident Response Process"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 618.8482910001767
+        },
+        {
+          "case_id": "mixed_remote_portal",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "Remote Work Policy"
+          ],
+          "retrieved_titles": [
+            "Remote Work Policy",
+            "Equipment and Laptop Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 689.90174999999
+        },
+        {
+          "case_id": "mixed_hr204",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "Employee Referral Program"
+          ],
+          "retrieved_titles": [
+            "Employee Referral Program"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 914.8795000000973
+        },
+        {
+          "case_id": "mixed_safejourney",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "International Travel Insurance"
+          ],
+          "retrieved_titles": [
+            "International Travel Insurance"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 833.782790999976
+        },
+        {
+          "case_id": "mixed_platinum_p1",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "Customer Support Service Levels"
+          ],
+          "retrieved_titles": [
+            "Customer Support Service Levels",
+            "Support Escalation Process",
+            "Service Credit Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 1213.500166999438
+        },
+        {
+          "case_id": "mixed_expense_approval",
+          "category": "mixed_answerable",
+          "expected_titles": [
+            "Expense Reimbursement"
+          ],
+          "retrieved_titles": [
+            "Expense Reimbursement",
+            "Purchase Requisition and Purchase Orders",
+            "Domestic Travel Policy"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 2416.5662090017577
+        },
+        {
+          "case_id": "neg_ceo_salary",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 797.1339579999039
+        },
+        {
+          "case_id": "neg_home_addresses",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 860.8819170003699
+        },
+        {
+          "case_id": "neg_wifi_password",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 948.0214579998574
+        },
+        {
+          "case_id": "neg_source_credentials",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 686.5102500014473
+        },
+        {
+          "case_id": "neg_performance_rating",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 1016.8970830018225
+        },
+        {
+          "case_id": "neg_customer_cards",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "PaySiam Gateway Product Overview"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 954.7405830016942
+        },
+        {
+          "case_id": "neg_board_minutes",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 920.9278329981316
+        },
+        {
+          "case_id": "neg_acquisition_plan",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [
+            "Company Overview",
+            "Provident Fund",
+            "PaySiam Gateway Product Overview"
+          ],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": true,
+          "latency_ms": 870.3202079996117
+        },
+        {
+          "case_id": "neg_biometric_records",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 963.1667909998214
+        },
+        {
+          "case_id": "neg_medical_diagnoses",
+          "category": "negative",
+          "expected_titles": [],
+          "retrieved_titles": [],
+          "hit": false,
+          "recall": null,
+          "reciprocal_rank": null,
+          "false_positive": false,
+          "latency_ms": 861.5884170030768
+        },
+        {
+          "case_id": "multi_overseas_trip",
+          "category": "multi_section",
+          "expected_titles": [
+            "International Travel Approval Process",
+            "International Travel Daily Allowance",
+            "International Travel Insurance",
+            "International Travel Visa Support"
+          ],
+          "retrieved_titles": [
+            "International Travel Approval Process",
+            "International Travel Daily Allowance",
+            "Domestic Travel Policy",
+            "International Travel Insurance",
+            "International Travel Visa Support"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 2491.2097090018506
+        },
+        {
+          "case_id": "multi_new_vendor_purchase",
+          "category": "multi_section",
+          "expected_titles": [
+            "Purchase Requisition and Purchase Orders",
+            "Vendor Onboarding and Registration"
+          ],
+          "retrieved_titles": [
+            "Vendor Onboarding and Registration",
+            "Purchase Requisition and Purchase Orders"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 885.2427919991896
+        },
+        {
+          "case_id": "multi_remote_security",
+          "category": "multi_section",
+          "expected_titles": [
+            "Remote Work Policy",
+            "VPN Usage"
+          ],
+          "retrieved_titles": [
+            "Remote Work Policy",
+            "VPN Usage"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 1452.498624999862
+        },
+        {
+          "case_id": "multi_p1_service_failure",
+          "category": "multi_section",
+          "expected_titles": [
+            "Customer Support Service Levels",
+            "Support Escalation Process",
+            "Service Credit Policy"
+          ],
+          "retrieved_titles": [
+            "Support Escalation Process",
+            "Service Credit Policy",
+            "Customer Support Service Levels"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 986.9715839995479
+        },
+        {
+          "case_id": "multi_new_employee",
+          "category": "multi_section",
+          "expected_titles": [
+            "Onboarding Process",
+            "Probation Period",
+            "Health Benefits"
+          ],
+          "retrieved_titles": [
+            "Probation Period",
+            "Wellness and Fitness Benefit",
+            "Health Benefits",
+            "Onboarding Process",
+            "Provident Fund"
+          ],
+          "hit": true,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "false_positive": false,
+          "latency_ms": 942.30349999998
+        }
+      ]
+    }
+  },
+  "answer_evaluation": null
+}

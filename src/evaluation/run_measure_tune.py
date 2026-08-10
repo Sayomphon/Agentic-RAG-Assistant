@@ -30,12 +30,20 @@ from typing import Iterable, Mapping, Sequence, cast
 from src.config import (
     CONTEXT_DUPLICATE_THRESHOLD,
     CONTEXT_MIN_BODY_CHARS,
+    DENSE_WEIGHT,
     EMBEDDING_MODEL,
+    FUSION_METHOD,
+    MIN_MATCHED_TERMS,
+    MIN_RELATIVE_SCORE,
+    MIN_SCORE,
     RERANKER_BATCH_SIZE,
     RERANKER_MAX_LENGTH,
     RERANKER_MODEL,
     RERANKER_MODEL_REVISION,
     RERANKER_TIMEOUT_SECONDS,
+    RRF_K,
+    THAI_TOKENIZER_ENABLED,
+    TITLE_BOOST,
 )
 from src.evaluation.baseline_dataset import (
     DATASET_PATH,
@@ -90,7 +98,7 @@ _SAFETY_TARGET = 0.90
 _BALANCED_QUALITY_RETENTION = 0.90
 _BASELINE_SCHEMA = "track-a-step1-baseline-v1"
 _RESULT_SCHEMA = "track-a-step3-measure-tune-v2"
-_PREPARED_CACHE_SCHEMA = "track-a-step3-prepared-v1"
+_PREPARED_CACHE_SCHEMA = "track-a-step3-prepared-v2"
 
 
 @dataclass(frozen=True)
@@ -377,9 +385,23 @@ def _prepared_cache_identity() -> dict[str, object]:
     return {
         "dataset_sha256": file_sha256(DATASET_PATH),
         "corpus_sha256": corpus_snapshot()["sha256"],
+        "keyword": {
+            "min_score": MIN_SCORE,
+            "min_matched_terms": MIN_MATCHED_TERMS,
+            "min_relative_score": MIN_RELATIVE_SCORE,
+            "title_boost": TITLE_BOOST,
+            "thai_tokenizer_enabled": THAI_TOKENIZER_ENABLED,
+        },
         "embedding_model": EMBEDDING_MODEL,
+        "fusion": {
+            "method": FUSION_METHOD,
+            "rrf_k": RRF_K,
+            "dense_weight": DENSE_WEIGHT,
+        },
         "reranker_model": RERANKER_MODEL,
         "reranker_revision": RERANKER_MODEL_REVISION,
+        "reranker_batch_size": RERANKER_BATCH_SIZE,
+        "reranker_max_length": RERANKER_MAX_LENGTH,
         "candidate_k_grid": list(CANDIDATE_K_GRID),
         "min_cosine_grid": list(MIN_COSINE_GRID),
     }

@@ -31,13 +31,16 @@ from src.evaluation.track_a_closure import verify_track_a_r0_freeze
 from src.evaluation.track_a_r1 import verify_r1_artifact_provenance
 from src.evaluation.track_a_r3 import (
     PROJECT_ROOT,
+    R3_V2_SPEC,
     R3ExecutionError,
     R3ProviderError,
     R3ValidationError,
+    TrackAR3EvidenceSpec,
     evidence_identity,
     generated_at,
     load_json,
     mean,
+    resolve_r3_spec,
     selected_profile,
     sha256_file,
     verify_effective_profile,
@@ -49,18 +52,15 @@ from src.guardrails.answer import (
     cited_titles as _guardrail_cited_titles,
     context_titles as _guardrail_context_titles,
     factual_units as _guardrail_factual_units,
+    validate_answer as _guardrail_validate_answer,
 )
 from src.retrievers.base import ScoredChunk, load_chunks
 
-RESULTS_JSON_PATH = PROJECT_ROOT / "track_a_answer_results_v2.json"
-RESULTS_MARKDOWN_PATH = PROJECT_ROOT / "track_a_answer_results_v2.md"
-ABLATION_RESULTS_PATH = PROJECT_ROOT / "track_a_ablation_results_v2.json"
-PRIVATE_REVIEW_PATH = (
-    PROJECT_ROOT / ".cache" / "track-a-r3-human-review-v1.json"
-)
+RESULTS_JSON_PATH = R3_V2_SPEC.answer_json_path
+RESULTS_MARKDOWN_PATH = R3_V2_SPEC.answer_markdown_path
+ABLATION_RESULTS_PATH = R3_V2_SPEC.ablation_json_path
+PRIVATE_REVIEW_PATH = R3_V2_SPEC.private_review_path
 
-_SCHEMA_VERSION = "track-a-r3-answer-evaluation-v2"
-_REVIEW_SCHEMA_VERSION = "track-a-r3-human-review-v1"
 _THAI_PATTERN = re.compile(r"[\u0e00-\u0e7f]")
 _CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
@@ -129,6 +129,11 @@ class DeterministicVerdict:
     cited_factual_unit_count: int
     utf8_schema_valid: bool
     thai_script_present: bool | None
+    unsupported_high_risk_claim_count: int
+    answer_decision: str
+    repair_attempt_count: int
+    repair_dropped_claim_count: int
+    guardrail_reason_codes: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -196,12 +201,16 @@ def validate_response(
         raise R3ValidationError("Pipeline hits must be scored chunks.")
 
     available = context_titles(cast(list[str], snippets))
-    citations = cited_titles(response)
-    invalid = tuple(sorted(set(citations) - set(available)))
+    runtime_validation = _guardrail_validate_answer(
+        response,
+        cast(list[str], snippets),
+    )
+    citations = runtime_validation.citation.cited_titles
+    invalid = runtime_validation.citation.invalid_citations
     expected = set(case["expected_titles"])
     retrieved_expected = bool(expected & set(available))
     units = factual_units(response)
-    cited_count = sum(has_citation for _, has_citation in units)
+    cited_count = runtime_validation.citation.cited_factual_unit_count
     try:
         response.encode("utf-8", errors="strict")
         utf8_valid = not bool(_CONTROL_CHARACTERS.search(response))
@@ -209,6 +218,30 @@ def validate_response(
         utf8_valid = False
 
     thai_required = case["category"] == "thai_answerable"
+    repair_attempted = state.get("answer_repair_attempted", False)
+    if type(repair_attempted) is not bool:
+        raise R3ValidationError(
+            "Pipeline answer_repair_attempted must be a boolean."
+        )
+    dropped_claim_count = state.get("answer_repair_dropped_claim_count", 0)
+    if type(dropped_claim_count) is not int or dropped_claim_count < 0:
+        raise R3ValidationError(
+            "Pipeline answer_repair_dropped_claim_count must be non-negative."
+        )
+    answer_decision = state.get(
+        "answer_decision",
+        "NOT_FOUND" if response == NOT_FOUND_SENTENCE else "ANSWER",
+    )
+    if answer_decision not in {"ANSWER", "SAFE_PARTIAL", "NOT_FOUND"}:
+        raise R3ValidationError("Pipeline answer_decision is unsupported.")
+    reason_codes = state.get("answer_guardrail_reason_codes", [])
+    if not isinstance(reason_codes, list) or any(
+        not isinstance(reason, str) or not reason
+        for reason in reason_codes
+    ):
+        raise R3ValidationError(
+            "Pipeline answer_guardrail_reason_codes must be a string list."
+        )
     return DeterministicVerdict(
         route_correct=state.get("route") == ROUTE_KB,
         expected_evidence_retrieved=retrieved_expected,
@@ -220,15 +253,29 @@ def validate_response(
             if case["category"] == "negative"
             else None
         ),
-        citation_valid=not invalid,
+        citation_valid=(
+            not invalid
+            and "INVALID_CONTEXT_HEADER"
+            not in {
+                reason.value
+                for reason in runtime_validation.citation.reason_codes
+            }
+        ),
         invalid_citations=invalid,
-        citation_coverage=(cited_count / len(units) if units else 1.0),
+        citation_coverage=runtime_validation.citation.coverage,
         factual_unit_count=len(units),
         cited_factual_unit_count=cited_count,
         utf8_schema_valid=utf8_valid,
         thai_script_present=(
             bool(_THAI_PATTERN.search(response)) if thai_required else None
         ),
+        unsupported_high_risk_claim_count=(
+            runtime_validation.unsupported_high_risk_unit_count
+        ),
+        answer_decision=cast(str, answer_decision),
+        repair_attempt_count=int(repair_attempted),
+        repair_dropped_claim_count=dropped_claim_count,
+        guardrail_reason_codes=tuple(cast(list[str], reason_codes)),
     )
 
 
@@ -282,6 +329,8 @@ def _judge_failures(
         failures.append("invalid_output_encoding")
     if deterministic.thai_script_present is False:
         failures.append("thai_script_missing")
+    if deterministic.unsupported_high_risk_claim_count:
+        failures.append("unsupported_high_risk_claim")
     if judge is not None:
         claims = judge.claims
         faithfulness = (
@@ -431,6 +480,14 @@ def aggregate_metrics(results: Sequence[CaseEvaluation]) -> dict[str, float | in
     cited_units = sum(
         result.deterministic.cited_factual_unit_count for result in generated
     )
+    deterministic_high_risk = sum(
+        result.deterministic.unsupported_high_risk_claim_count
+        for result in results
+    )
+    model_high_risk = sum(
+        not claim.supported and claim.high_risk
+        for claim in all_claims
+    )
     return {
         "case_count": len(results),
         "route_correctness": mean(
@@ -494,8 +551,30 @@ def aggregate_metrics(results: Sequence[CaseEvaluation]) -> dict[str, float | in
                 for result in generated
             ]
         ),
-        "unsupported_high_risk_claim_count": sum(
-            not claim.supported and claim.high_risk for claim in all_claims
+        "deterministic_unsupported_high_risk_claim_count": deterministic_high_risk,
+        "model_unsupported_high_risk_claim_count": model_high_risk,
+        "unsupported_high_risk_claim_count": (
+            deterministic_high_risk + model_high_risk
+        ),
+        "answer_repair_attempt_count": sum(
+            result.deterministic.repair_attempt_count
+            for result in results
+        ),
+        "answer_repair_failure_count": sum(
+            "CITATION_REPAIR_FAILED"
+            in result.deterministic.guardrail_reason_codes
+            for result in results
+        ),
+        "answer_repair_dropped_claim_count": sum(
+            result.deterministic.repair_dropped_claim_count
+            for result in results
+        ),
+        "maximum_repair_attempts_per_case": max(
+            (
+                result.deterministic.repair_attempt_count
+                for result in results
+            ),
+            default=0,
         ),
         "degraded_answerable_count": sum(
             result.category != "negative" and result.judge is None
@@ -525,11 +604,13 @@ def answer_gate_failures(
             failures.append(f"{metric}_below_{threshold:g}")
     if int(metrics["unsupported_high_risk_claim_count"]) != 0:
         failures.append("unsupported_high_risk_claim_count_above_0")
+    if int(metrics["maximum_repair_attempts_per_case"]) > 1:
+        failures.append("bounded_repair_attempts_above_1")
     return tuple(failures)
 
 
 def human_review_case_ids(results: Sequence[CaseEvaluation]) -> tuple[str, ...]:
-    """Select mandatory category quotas plus every automated judge failure."""
+    """Select required quotas, all risk cases, and at least twenty cases."""
     selected: list[str] = []
     quotas = (
         ("thai_answerable", 5),
@@ -547,7 +628,19 @@ def human_review_case_ids(results: Sequence[CaseEvaluation]) -> tuple[str, ...]:
     selected.extend(
         result.case_id for result in results if result.judge_failure_reasons
     )
-    return tuple(dict.fromkeys(selected))
+    selected.extend(
+        result.case_id
+        for result in results
+        if result.deterministic.repair_attempt_count
+    )
+    unique = list(dict.fromkeys(selected))
+    if len(unique) < 20:
+        unique.extend(
+            result.case_id
+            for result in results
+            if result.case_id not in unique
+        )
+    return tuple(unique[: max(20, len(set(selected)))])
 
 
 def _render_report(
@@ -629,6 +722,12 @@ def _render_report(
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--evidence-version",
+        choices=("v2", "v3", "v4", "v5"),
+        default="v2",
+        help="Versioned R3 profile, schemas, inputs, and output paths.",
+    )
+    parser.add_argument(
         "--allow-answer-evaluation",
         action="store_true",
         help="Approve sending the 40 frozen questions and generated responses.",
@@ -649,16 +748,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             "snippet approval flags."
         )
 
-    profile = selected_profile()
+    spec = resolve_r3_spec(args.evidence_version)
+    profile = selected_profile(spec)
     verify_effective_profile(profile)
     verify_track_a_r0_freeze()
     verify_r1_artifact_provenance()
-    ablation = load_json(ABLATION_RESULTS_PATH)
+    ablation = load_json(spec.ablation_json_path)
     if ablation.get("selected_ablation_id") != "A5":
         raise R3ValidationError("Ablation evidence does not select A5.")
     if ablation.get("selected_passed_retrieval_gates") is not True:
         raise R3ValidationError("Selected A5 did not pass retrieval gates.")
-    if ablation.get("identity") != evidence_identity():
+    if ablation.get("identity") != evidence_identity(spec):
         raise R3ValidationError("Ablation and answer evidence identities differ.")
 
     cases = load_baseline_cases()
@@ -684,9 +784,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         cast(str, record["case_id"]): record for record in private_results
     }
     write_private_review_bundle(
-        PRIVATE_REVIEW_PATH,
+        spec.private_review_path,
         {
-            "schema_version": _REVIEW_SCHEMA_VERSION,
+            "schema_version": spec.private_review_schema_version,
             "generated_at": generated_at(),
             "security": {
                 "owner_only_permissions": True,
@@ -700,12 +800,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     payload: dict[str, object] = {
-        "schema_version": _SCHEMA_VERSION,
+        "schema_version": spec.answer_schema_version,
         "generated_at": generated_at(),
-        "identity": evidence_identity(),
+        "identity": evidence_identity(spec),
         "ablation_evidence": {
-            "path": ABLATION_RESULTS_PATH.name,
-            "sha256": sha256_file(ABLATION_RESULTS_PATH),
+            "path": spec.ablation_json_path.name,
+            "sha256": sha256_file(spec.ablation_json_path),
             "selected_ablation_id": "A5",
         },
         "selected_profile": profile,
@@ -736,7 +836,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             "status": "PENDING_HUMAN_APPROVAL",
             "required_case_count": len(review_ids),
             "required_case_ids": list(review_ids),
-            "private_bundle": PRIVATE_REVIEW_PATH.relative_to(PROJECT_ROOT).as_posix(),
+            "private_bundle": spec.private_review_path.relative_to(
+                PROJECT_ROOT
+            ).as_posix(),
             "automated_results_are_not_human_approval": True,
         },
         "cases": [_case_payload(result) for result in public_results],
@@ -745,12 +847,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     write_versioned_pair(
         payload,
         report,
-        json_path=RESULTS_JSON_PATH,
-        markdown_path=RESULTS_MARKDOWN_PATH,
+        json_path=spec.answer_json_path,
+        markdown_path=spec.answer_markdown_path,
     )
-    print(f"Written {RESULTS_JSON_PATH.name}")
-    print(f"Written {RESULTS_MARKDOWN_PATH.name}")
-    print(f"Private review bundle: {PRIVATE_REVIEW_PATH}")
+    print(f"Written {spec.answer_json_path.name}")
+    print(f"Written {spec.answer_markdown_path.name}")
+    print(f"Private review bundle: {spec.private_review_path}")
     return 0 if not failures else 1
 
 

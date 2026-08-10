@@ -50,6 +50,7 @@ class PipelineState(TypedDict):
     rewritten_query: NotRequired[str]        # rewriter's query for the next attempt
     answer_decision: NotRequired[str]         # ANSWER | SAFE_PARTIAL | NOT_FOUND
     answer_repair_attempted: NotRequired[bool]
+    answer_repair_dropped_claim_count: NotRequired[int]
     answer_guardrail_reason_codes: NotRequired[list[str]]
 
 

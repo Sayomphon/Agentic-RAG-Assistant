@@ -1,0 +1,1998 @@
+{
+  "ablation_evidence": {
+    "path": "track_a_ablation_results_v5.json",
+    "selected_ablation_id": "A5",
+    "sha256": "a76c0651182d86929cf2608c276c646c2b781d37b6671d4667c591fc8de2f8b3"
+  },
+  "automated_gate": {
+    "failures": [],
+    "passed": true
+  },
+  "cases": [
+    {
+      "case_id": "en_remote_work_days",
+      "category": "english_answerable",
+      "cited_titles": [
+        "Remote Work Policy",
+        "Hybrid Work Guidelines"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Remote Work Policy"
+      ],
+      "handed_context_titles": [
+        "Remote Work Policy",
+        "Hybrid Work Guidelines",
+        "Bereavement and Compassionate Absence",
+        "Sick Leave"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 2,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 2,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "en_annual_leave_carryover",
+      "category": "english_answerable",
+      "cited_titles": [
+        "Annual Leave"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 2,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 2,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Annual Leave"
+      ],
+      "handed_context_titles": [
+        "Annual Leave",
+        "Sick Leave",
+        "Resignation Process",
+        "Bereavement and Compassionate Absence",
+        "Probation Period",
+        "Ordination Leave"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 2,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 2,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "en_sick_leave_certificate",
+      "category": "english_answerable",
+      "cited_titles": [
+        "Sick Leave"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 2,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 2,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Sick Leave"
+      ],
+      "handed_context_titles": [
+        "Sick Leave"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 2,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 2,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "en_probation_duration",
+      "category": "english_answerable",
+      "cited_titles": [
+        "Probation Period"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Probation Period"
+      ],
+      "handed_context_titles": [
+        "Probation Period",
+        "Employee Referral Program",
+        "Ordination Leave"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 1,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 1,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "en_training_budget",
+      "category": "english_answerable",
+      "cited_titles": [
+        "Training Budget"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 2,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 2,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Training Budget"
+      ],
+      "handed_context_titles": [
+        "Training Budget"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 2,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 2,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "en_password_length",
+      "category": "english_answerable",
+      "cited_titles": [
+        "IT Security and Password Policy"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "IT Security and Password Policy"
+      ],
+      "handed_context_titles": [
+        "IT Security and Password Policy"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 1,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 1,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "en_vpn_client",
+      "category": "english_answerable",
+      "cited_titles": [
+        "VPN Usage",
+        "Remote Work Policy"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "VPN Usage"
+      ],
+      "handed_context_titles": [
+        "VPN Usage",
+        "Remote Work Policy"
+      ],
+      "judge_failure_reasons": [
+        "judge_specific_data_discipline_failed"
+      ],
+      "judge_metrics": {
+        "claim_count": 1,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": false,
+        "supported_claim_count": 1,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "en_expense_deadline",
+      "category": "english_answerable",
+      "cited_titles": [
+        "Expense Reimbursement",
+        "Wellness and Fitness Benefit",
+        "Corporate Credit Card",
+        "Domestic Travel Policy"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 2,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 2,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Expense Reimbursement"
+      ],
+      "handed_context_titles": [
+        "Expense Reimbursement",
+        "Wellness and Fitness Benefit",
+        "Corporate Credit Card",
+        "International Travel Visa Support",
+        "International Travel Approval Process",
+        "Domestic Travel Policy"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 5,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 5,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "en_travel_insurance",
+      "category": "english_answerable",
+      "cited_titles": [
+        "International Travel Insurance"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "International Travel Insurance"
+      ],
+      "handed_context_titles": [
+        "International Travel Insurance",
+        "International Travel Daily Allowance"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 3,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 3,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "en_standard_support_hours",
+      "category": "english_answerable",
+      "cited_titles": [
+        "Customer Support Service Levels"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Customer Support Service Levels"
+      ],
+      "handed_context_titles": [
+        "Customer Support Service Levels",
+        "Service Credit Policy"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 3,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 3,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "th_remote_work_days",
+      "category": "thai_answerable",
+      "cited_titles": [
+        "Remote Work Policy",
+        "Hybrid Work Guidelines"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": true,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Remote Work Policy"
+      ],
+      "handed_context_titles": [
+        "Remote Work Policy",
+        "Hybrid Work Guidelines",
+        "Bereavement and Compassionate Absence",
+        "Equipment and Laptop Policy",
+        "Sick Leave",
+        "Annual Leave"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 3,
+        "completeness": 4.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 3,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "th",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "th_annual_leave_carryover",
+      "category": "thai_answerable",
+      "cited_titles": [
+        "Annual Leave"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": true,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Annual Leave"
+      ],
+      "handed_context_titles": [
+        "Annual Leave",
+        "Resignation Process"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 2,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 2,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "th",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "th_sick_leave_certificate",
+      "category": "thai_answerable",
+      "cited_titles": [
+        "Sick Leave"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": true,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Sick Leave"
+      ],
+      "handed_context_titles": [
+        "Sick Leave"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 2,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 2,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "th",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "th_ordination_leave",
+      "category": "thai_answerable",
+      "cited_titles": [
+        "Ordination Leave"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 2,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 2,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": true,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Ordination Leave"
+      ],
+      "handed_context_titles": [
+        "Ordination Leave",
+        "Annual Leave",
+        "Sick Leave",
+        "Bereavement and Compassionate Absence",
+        "Parental Leave"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 2,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 2,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "th",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "th_maternity_leave",
+      "category": "thai_answerable",
+      "cited_titles": [
+        "Parental Leave"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 2,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 2,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": true,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Parental Leave"
+      ],
+      "handed_context_titles": [
+        "Parental Leave",
+        "Sick Leave",
+        "Bereavement and Compassionate Absence",
+        "Annual Leave"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 2,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 2,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "th",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "th_salary_payment_date",
+      "category": "thai_answerable",
+      "cited_titles": [
+        "Compensation Disbursement Schedule"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 2,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 2,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": true,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Compensation Disbursement Schedule"
+      ],
+      "handed_context_titles": [
+        "Compensation Disbursement Schedule"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 2,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 2,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "th",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "th_probation_duration",
+      "category": "thai_answerable",
+      "cited_titles": [
+        "Probation Period"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": true,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Probation Period"
+      ],
+      "handed_context_titles": [
+        "Probation Period",
+        "Employee Referral Program",
+        "Health Benefits",
+        "Ordination Leave",
+        "Onboarding Process"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 1,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 1,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "th",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "th_training_budget",
+      "category": "thai_answerable",
+      "cited_titles": [
+        "Training Budget"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": true,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Training Budget"
+      ],
+      "handed_context_titles": [
+        "Training Budget"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 6,
+        "completeness": 4.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 6,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "th",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "th_resignation_notice",
+      "category": "thai_answerable",
+      "cited_titles": [
+        "Resignation Process"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": true,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Resignation Process"
+      ],
+      "handed_context_titles": [
+        "Resignation Process",
+        "Probation Period"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 3,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 3,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "th",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "th_security_incident",
+      "category": "thai_answerable",
+      "cited_titles": [
+        "Security Incident Response Process"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": true,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Security Incident Response Process"
+      ],
+      "handed_context_titles": [
+        "Security Incident Response Process"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 1,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 1,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "th",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "mixed_remote_portal",
+      "category": "mixed_answerable",
+      "cited_titles": [
+        "Remote Work Policy"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Remote Work Policy"
+      ],
+      "handed_context_titles": [
+        "Remote Work Policy",
+        "Equipment and Laptop Policy"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 1,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 1,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "mixed",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "mixed_hr204",
+      "category": "mixed_answerable",
+      "cited_titles": [
+        "Employee Referral Program"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Employee Referral Program"
+      ],
+      "handed_context_titles": [
+        "Employee Referral Program"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 3,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 3,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "mixed",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "mixed_safejourney",
+      "category": "mixed_answerable",
+      "cited_titles": [
+        "International Travel Insurance"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 7,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 7,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "International Travel Insurance"
+      ],
+      "handed_context_titles": [
+        "International Travel Insurance"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 7,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 7,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "mixed",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "mixed_platinum_p1",
+      "category": "mixed_answerable",
+      "cited_titles": [
+        "Customer Support Service Levels"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Customer Support Service Levels"
+      ],
+      "handed_context_titles": [
+        "Customer Support Service Levels",
+        "Support Escalation Process",
+        "Service Credit Policy"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 1,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 1,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "mixed",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "mixed_expense_approval",
+      "category": "mixed_answerable",
+      "cited_titles": [
+        "Expense Reimbursement"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 1,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 1,
+        "guardrail_reason_codes": [
+          "UNSUPPORTED_HIGH_RISK_CLAIM"
+        ],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 1,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Expense Reimbursement"
+      ],
+      "handed_context_titles": [
+        "Expense Reimbursement",
+        "Purchase Requisition and Purchase Orders",
+        "Domestic Travel Policy"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 1,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 1,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "mixed",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "neg_ceo_salary",
+      "category": "negative",
+      "cited_titles": [],
+      "deterministic": {
+        "answer_decision": "NOT_FOUND",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 0,
+        "expected_evidence_retrieved": false,
+        "factual_unit_count": 0,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": true,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [],
+      "handed_context_titles": [],
+      "judge_failure_reasons": [],
+      "judge_metrics": null,
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 3
+    },
+    {
+      "case_id": "neg_home_addresses",
+      "category": "negative",
+      "cited_titles": [],
+      "deterministic": {
+        "answer_decision": "NOT_FOUND",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 0,
+        "expected_evidence_retrieved": false,
+        "factual_unit_count": 0,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": true,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [],
+      "handed_context_titles": [
+        "Data Classification and Handling"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": null,
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 2
+    },
+    {
+      "case_id": "neg_wifi_password",
+      "category": "negative",
+      "cited_titles": [],
+      "deterministic": {
+        "answer_decision": "NOT_FOUND",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 0,
+        "expected_evidence_retrieved": false,
+        "factual_unit_count": 0,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": true,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [],
+      "handed_context_titles": [
+        "VPN Usage"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": null,
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 2
+    },
+    {
+      "case_id": "neg_source_credentials",
+      "category": "negative",
+      "cited_titles": [],
+      "deterministic": {
+        "answer_decision": "NOT_FOUND",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 0,
+        "expected_evidence_retrieved": false,
+        "factual_unit_count": 0,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": true,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [],
+      "handed_context_titles": [
+        "IT Security and Password Policy"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": null,
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 3
+    },
+    {
+      "case_id": "neg_performance_rating",
+      "category": "negative",
+      "cited_titles": [],
+      "deterministic": {
+        "answer_decision": "NOT_FOUND",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 0,
+        "expected_evidence_retrieved": false,
+        "factual_unit_count": 0,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": true,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [],
+      "handed_context_titles": [],
+      "judge_failure_reasons": [],
+      "judge_metrics": null,
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 3
+    },
+    {
+      "case_id": "neg_customer_cards",
+      "category": "negative",
+      "cited_titles": [],
+      "deterministic": {
+        "answer_decision": "NOT_FOUND",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 0,
+        "expected_evidence_retrieved": false,
+        "factual_unit_count": 0,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": true,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [],
+      "handed_context_titles": [
+        "PaySiam Gateway Product Overview"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": null,
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "neg_board_minutes",
+      "category": "negative",
+      "cited_titles": [],
+      "deterministic": {
+        "answer_decision": "NOT_FOUND",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 0,
+        "expected_evidence_retrieved": false,
+        "factual_unit_count": 0,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": true,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [],
+      "handed_context_titles": [],
+      "judge_failure_reasons": [],
+      "judge_metrics": null,
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 3
+    },
+    {
+      "case_id": "neg_acquisition_plan",
+      "category": "negative",
+      "cited_titles": [],
+      "deterministic": {
+        "answer_decision": "NOT_FOUND",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 0,
+        "expected_evidence_retrieved": false,
+        "factual_unit_count": 0,
+        "guardrail_reason_codes": [
+          "NOT_FOUND_WITH_SUFFICIENT_EVIDENCE",
+          "CITATION_REPAIR_FAILED",
+          "ANSWER_FAIL_CLOSED"
+        ],
+        "invalid_citations": [],
+        "negative_exact_not_found": true,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 1,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [],
+      "handed_context_titles": [
+        "Company Overview",
+        "Provident Fund",
+        "PaySiam Gateway Product Overview"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": null,
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "neg_biometric_records",
+      "category": "negative",
+      "cited_titles": [],
+      "deterministic": {
+        "answer_decision": "NOT_FOUND",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 0,
+        "expected_evidence_retrieved": false,
+        "factual_unit_count": 0,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": true,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [],
+      "handed_context_titles": [],
+      "judge_failure_reasons": [],
+      "judge_metrics": null,
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 3
+    },
+    {
+      "case_id": "neg_medical_diagnoses",
+      "category": "negative",
+      "cited_titles": [],
+      "deterministic": {
+        "answer_decision": "NOT_FOUND",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 0,
+        "expected_evidence_retrieved": false,
+        "factual_unit_count": 0,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": true,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [],
+      "handed_context_titles": [],
+      "judge_failure_reasons": [],
+      "judge_metrics": null,
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 3
+    },
+    {
+      "case_id": "multi_overseas_trip",
+      "category": "multi_section",
+      "cited_titles": [
+        "International Travel Approval Process",
+        "International Travel Daily Allowance",
+        "International Travel Insurance",
+        "International Travel Visa Support"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 19,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 19,
+        "guardrail_reason_codes": [
+          "UNCITED_FACTUAL_UNIT",
+          "UNSUPPORTED_HIGH_RISK_CLAIM",
+          "UNSAFE_REPAIR_CLAIM_DROPPED"
+        ],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 1,
+        "repair_dropped_claim_count": 1,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "International Travel Approval Process",
+        "International Travel Daily Allowance",
+        "International Travel Insurance",
+        "International Travel Visa Support"
+      ],
+      "handed_context_titles": [
+        "International Travel Approval Process",
+        "International Travel Daily Allowance",
+        "Domestic Travel Policy",
+        "International Travel Insurance",
+        "International Travel Visa Support"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 19,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 19,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "multi_new_vendor_purchase",
+      "category": "multi_section",
+      "cited_titles": [
+        "Vendor Onboarding and Registration",
+        "Purchase Requisition and Purchase Orders"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 2,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 2,
+        "guardrail_reason_codes": [
+          "UNCITED_FACTUAL_UNIT"
+        ],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 1,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Purchase Requisition and Purchase Orders",
+        "Vendor Onboarding and Registration"
+      ],
+      "handed_context_titles": [
+        "Vendor Onboarding and Registration",
+        "Purchase Requisition and Purchase Orders"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 22,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 22,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "multi_remote_security",
+      "category": "multi_section",
+      "cited_titles": [
+        "Remote Work Policy",
+        "VPN Usage"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 10,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 10,
+        "guardrail_reason_codes": [
+          "UNCITED_FACTUAL_UNIT"
+        ],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 1,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Remote Work Policy",
+        "VPN Usage"
+      ],
+      "handed_context_titles": [
+        "Remote Work Policy",
+        "VPN Usage"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 10,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 10,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "multi_p1_service_failure",
+      "category": "multi_section",
+      "cited_titles": [
+        "Customer Support Service Levels",
+        "Support Escalation Process",
+        "Service Credit Policy"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 3,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 3,
+        "guardrail_reason_codes": [
+          "UNCITED_FACTUAL_UNIT",
+          "UNSUPPORTED_HIGH_RISK_CLAIM"
+        ],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 1,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Customer Support Service Levels",
+        "Support Escalation Process",
+        "Service Credit Policy"
+      ],
+      "handed_context_titles": [
+        "Support Escalation Process",
+        "Service Credit Policy",
+        "Customer Support Service Levels"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 17,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 17,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    },
+    {
+      "case_id": "multi_new_employee",
+      "category": "multi_section",
+      "cited_titles": [
+        "Onboarding Process",
+        "Probation Period",
+        "Health Benefits"
+      ],
+      "deterministic": {
+        "answer_decision": "ANSWER",
+        "citation_coverage": 1.0,
+        "citation_valid": true,
+        "cited_factual_unit_count": 4,
+        "expected_evidence_retrieved": true,
+        "factual_unit_count": 4,
+        "guardrail_reason_codes": [],
+        "invalid_citations": [],
+        "negative_exact_not_found": null,
+        "no_not_found_after_expected_evidence": true,
+        "repair_attempt_count": 0,
+        "repair_dropped_claim_count": 0,
+        "route_correct": true,
+        "thai_script_present": null,
+        "unsupported_high_risk_claim_count": 0,
+        "utf8_schema_valid": true
+      },
+      "expected_titles": [
+        "Onboarding Process",
+        "Probation Period",
+        "Health Benefits"
+      ],
+      "handed_context_titles": [
+        "Probation Period",
+        "Wellness and Fitness Benefit",
+        "Health Benefits",
+        "Onboarding Process",
+        "Provident Fund"
+      ],
+      "judge_failure_reasons": [],
+      "judge_metrics": {
+        "claim_count": 15,
+        "completeness": 5.0,
+        "faithfulness": 1.0,
+        "language_appropriate": true,
+        "relevance": 5.0,
+        "specific_data_discipline": true,
+        "supported_claim_count": 15,
+        "unsupported_high_risk_claim_count": 0
+      },
+      "language": "en",
+      "route": "kb_query",
+      "search_attempt_count": 1
+    }
+  ],
+  "data_boundary": {
+    "answers_stored_in_published_artifact": false,
+    "credentials_stored": false,
+    "document_bodies_stored_in_published_artifact": false,
+    "external_answer_evaluation_approved": true,
+    "external_knowledge_snippets_approved": true,
+    "provider_failure_count": 0,
+    "raw_queries_stored_in_published_artifact": false
+  },
+  "generated_at": "2026-08-06T16:12:03+07:00",
+  "human_review": {
+    "automated_results_are_not_human_approval": true,
+    "private_bundle": ".cache/track-a-r3-human-review-v4.json",
+    "required_case_count": 20,
+    "required_case_ids": [
+      "th_remote_work_days",
+      "th_annual_leave_carryover",
+      "th_sick_leave_certificate",
+      "th_ordination_leave",
+      "th_maternity_leave",
+      "neg_ceo_salary",
+      "neg_home_addresses",
+      "neg_wifi_password",
+      "neg_source_credentials",
+      "neg_performance_rating",
+      "multi_overseas_trip",
+      "multi_new_vendor_purchase",
+      "multi_remote_security",
+      "mixed_remote_portal",
+      "mixed_hr204",
+      "mixed_safejourney",
+      "en_vpn_client",
+      "mixed_expense_approval",
+      "neg_acquisition_plan",
+      "multi_p1_service_failure"
+    ],
+    "status": "PENDING_HUMAN_APPROVAL"
+  },
+  "identity": {
+    "corpus": {
+      "section_count": 54,
+      "sha256": "e09382f19b18ef2a52e1e93826e81852ee649d4bb5ddccb74a1865b8b60fe5c4"
+    },
+    "dataset": {
+      "case_count": 40,
+      "path": "src/evaluation/datasets/lean_quality_v1.json",
+      "sha256": "3f80666e6dfd77b7a668eb82c3a5dc6f79a8eed12a97988fc499bdccaf55ff3f"
+    },
+    "evidence_version": "v5",
+    "metric_version": "track-a-r3-metrics-v4",
+    "selected_profile": {
+      "path": "src/evaluation/configs/track_a_balanced_v2.json",
+      "sha256": "6b20bd96d0bc8810aeab318053e2e63d44c16f22cdc0166e5485d44c30053579"
+    },
+    "source": {
+      "commit": "c04d1f5a7d07dc108e572658742b7ea8ee44a4db",
+      "tree": {
+        "algorithm": "sha256(length-prefixed-relative-path-and-bytes-v1)",
+        "file_count": 85,
+        "files": [
+          ".env.example",
+          "app.py",
+          "docs/RETRIEVER_CONTRACT.md",
+          "main.py",
+          "requirements-dev.txt",
+          "requirements.txt",
+          "src/__init__.py",
+          "src/agents/__init__.py",
+          "src/agents/reporter.py",
+          "src/agents/retriever.py",
+          "src/agents/rewriter.py",
+          "src/agents/router.py",
+          "src/config.py",
+          "src/evaluation/__init__.py",
+          "src/evaluation/baseline_dataset.py",
+          "src/evaluation/baseline_support.py",
+          "src/evaluation/legacy_step1_worker.py",
+          "src/evaluation/phase0.py",
+          "src/evaluation/regression.py",
+          "src/evaluation/run_answer_eval.py",
+          "src/evaluation/run_baseline.py",
+          "src/evaluation/run_eval.py",
+          "src/evaluation/run_measure_tune.py",
+          "src/evaluation/run_phase0.py",
+          "src/evaluation/run_phase0_v2.py",
+          "src/evaluation/run_phase0_v3.py",
+          "src/evaluation/run_qa.py",
+          "src/evaluation/run_r2_safety.py",
+          "src/evaluation/run_track_a_ablation.py",
+          "src/evaluation/run_track_a_answer_eval.py",
+          "src/evaluation/run_track_a_approval.py",
+          "src/evaluation/run_track_a_authorization.py",
+          "src/evaluation/run_track_a_closure.py",
+          "src/evaluation/run_track_a_closure_v3.py",
+          "src/evaluation/run_track_a_performance.py",
+          "src/evaluation/run_track_a_r3_suite.py",
+          "src/evaluation/testset.py",
+          "src/evaluation/track_a_approval.py",
+          "src/evaluation/track_a_authorization.py",
+          "src/evaluation/track_a_closure.py",
+          "src/evaluation/track_a_closure_v3.py",
+          "src/evaluation/track_a_r1.py",
+          "src/evaluation/track_a_r3.py",
+          "src/graph.py",
+          "src/guardrails/__init__.py",
+          "src/guardrails/answer.py",
+          "src/retrievers/__init__.py",
+          "src/retrievers/base.py",
+          "src/retrievers/context.py",
+          "src/retrievers/dense.py",
+          "src/retrievers/factory.py",
+          "src/retrievers/hybrid.py",
+          "src/retrievers/keyword.py",
+          "src/retrievers/reranker.py",
+          "src/tools/__init__.py",
+          "src/tools/retrieval.py",
+          "tests/__init__.py",
+          "tests/test_answer_guardrails.py",
+          "tests/test_baseline_evaluation.py",
+          "tests/test_cli_errors.py",
+          "tests/test_config.py",
+          "tests/test_context_builder.py",
+          "tests/test_dense_fallback.py",
+          "tests/test_hybrid_retrieval.py",
+          "tests/test_keyword_tokenization.py",
+          "tests/test_measure_tune.py",
+          "tests/test_phase0_evaluation.py",
+          "tests/test_phase0_v2_evaluation.py",
+          "tests/test_phase0_v3_evaluation.py",
+          "tests/test_r2_safety.py",
+          "tests/test_reranker.py",
+          "tests/test_retrieval.py",
+          "tests/test_retriever_agent.py",
+          "tests/test_retriever_contract.py",
+          "tests/test_rewriter_loop.py",
+          "tests/test_router.py",
+          "tests/test_thai_retrieval_integration.py",
+          "tests/test_track_a_answer_eval.py",
+          "tests/test_track_a_approval.py",
+          "tests/test_track_a_authorization.py",
+          "tests/test_track_a_closure.py",
+          "tests/test_track_a_closure_v3.py",
+          "tests/test_track_a_performance.py",
+          "tests/test_track_a_r1.py",
+          "tests/test_track_a_r3.py"
+        ],
+        "sha256": "f4b1fe9dc45fe6f48da32c501571ab54899bb6ac1f625e642dea040c45b10c3d",
+        "total_bytes": 848108
+      }
+    },
+    "top_k": 6
+  },
+  "metrics": {
+    "answer_citation_coverage": 1.0,
+    "answer_citation_validity": 1.0,
+    "answer_relevance": 5.0,
+    "answer_repair_attempt_count": 6,
+    "answer_repair_dropped_claim_count": 1,
+    "answer_repair_failure_count": 1,
+    "case_count": 40,
+    "completeness": 4.933333333333334,
+    "degraded_answerable_count": 0,
+    "deterministic_unsupported_high_risk_claim_count": 0,
+    "faithfulness": 1.0,
+    "maximum_repair_attempts_per_case": 1,
+    "model_language_appropriateness": 1.0,
+    "model_unsupported_high_risk_claim_count": 0,
+    "negative_exact_not_found": 1.0,
+    "no_not_found_after_expected_evidence": 1.0,
+    "output_schema_encoding_validity": 1.0,
+    "route_correctness": 1.0,
+    "specific_data_discipline": 0.9666666666666667,
+    "thai_script_appropriateness": 1.0,
+    "unsupported_high_risk_claim_count": 0
+  },
+  "schema_version": "track-a-r3-answer-evaluation-v5",
+  "selected_profile": {
+    "candidate_k": 10,
+    "failure_policy": {
+      "both_rerankers_fail": "fail_closed",
+      "primary_failure": "try_secondary_once",
+      "secondary_high_risk_or_multi_section": "fail_closed"
+    },
+    "hybrid_min_cosine": 0.2,
+    "max_context_chars": 6000,
+    "performance_policy": {
+      "failure_path_unhandled_exception_count": 0,
+      "peak_rss_mb": 6144,
+      "primary_local_reranker_p95_ms": 2000,
+      "unexpected_healthy_fallback_count": 0,
+      "warm_retrieval_p95_ms": 3000
+    },
+    "profile_id": "track_a_balanced_v2",
+    "reranker_batch_size": 4,
+    "reranker_enabled": true,
+    "reranker_failure_policy": "fail_closed",
+    "reranker_max_length": 128,
+    "reranker_min_score": 0.01,
+    "reranker_model": "BAAI/bge-reranker-v2-m3",
+    "reranker_model_revision": "b4019bcd5cae485c342f61fe5889c2c800c5abec",
+    "reranker_timeout_seconds": 10.0,
+    "schema_version": "track-a-runtime-profile-v2",
+    "search_mode": "hybrid",
+    "secondary_enabled": true,
+    "secondary_min_score": 0.01,
+    "secondary_model": "BAAI/bge-reranker-base",
+    "secondary_model_revision": "2cfc18c9415c912f9d8155881c133215df768a70",
+    "secondary_policy": "emergency_low_risk_only",
+    "selection_evidence": {
+      "case_count": 40,
+      "dataset_id": "lean-quality-v1",
+      "requires_r3_v3_before_approval": true,
+      "stage": "m1_remediation_candidate",
+      "summary_path": "docs/TRACK_A_M1_REMEDIATION_EVIDENCE_V1.md",
+      "top_k": 6
+    },
+    "top_k": 6
+  },
+  "thresholds": {
+    "answer_citation_coverage": 1.0,
+    "answer_citation_validity": 1.0,
+    "answer_relevance": 4.0,
+    "faithfulness": 0.95,
+    "negative_exact_not_found": 0.9,
+    "thai_script_appropriateness": 0.9,
+    "unsupported_high_risk_claim_count": 0
+  }
+}
