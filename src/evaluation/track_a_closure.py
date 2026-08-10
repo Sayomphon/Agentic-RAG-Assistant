@@ -19,6 +19,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Iterable, Mapping, cast
 
+from src.evaluation.artifact_paths import (
+    logical_project_path,
+    resolve_project_path,
+    track_a_release_artifact,
+)
 from src.evaluation.baseline_support import PROJECT_ROOT
 
 TRACK_A_CLOSURE_ID = "track-a-closure-v2"
@@ -28,7 +33,9 @@ TRACK_A_CLOSURE_MANIFEST_PATH = (
     / "datasets"
     / "track_a_closure_v2.manifest.json"
 )
-TRACK_A_CLOSURE_REPORT_PATH = PROJECT_ROOT / "track_a_closure_report_v2.md"
+TRACK_A_CLOSURE_REPORT_PATH = track_a_release_artifact(
+    "track_a_closure_report_v2.md"
+)
 
 _MAX_MANIFEST_BYTES = 1_000_000
 _HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -57,12 +64,18 @@ _FORBIDDEN_SECRET_FIELDS = {
 }
 _MAX_EVIDENCE_BYTES = 20_000_000
 _R4_JSON_EVIDENCE = {
-    "R1 comparative baseline": PROJECT_ROOT
-    / "track_a_pre_upgrade_baseline_v2.json",
-    "R3 ablation": PROJECT_ROOT / "track_a_ablation_results_v2.json",
-    "R3 answer evaluation": PROJECT_ROOT
-    / "track_a_answer_results_v2.json",
-    "R3 performance": PROJECT_ROOT / "track_a_performance_results_v2.json",
+    "R1 comparative baseline": track_a_release_artifact(
+        "track_a_pre_upgrade_baseline_v2.json"
+    ),
+    "R3 ablation": track_a_release_artifact(
+        "track_a_ablation_results_v2.json"
+    ),
+    "R3 answer evaluation": track_a_release_artifact(
+        "track_a_answer_results_v2.json"
+    ),
+    "R3 performance": track_a_release_artifact(
+        "track_a_performance_results_v2.json"
+    ),
     "Selected profile": PROJECT_ROOT
     / "src/evaluation/configs/track_a_balanced_v1.json",
 }
@@ -71,7 +84,9 @@ _PHASE0_V2_MANIFEST_PATH = (
     PROJECT_ROOT
     / "src/evaluation/datasets/enterprise_phase0_v2.manifest.json"
 )
-_PHASE0_V2_RESULTS_PATH = PROJECT_ROOT / "phase0_v2_baseline_results.json"
+_PHASE0_V2_RESULTS_PATH = track_a_release_artifact(
+    "phase0_v2_baseline_results.json"
+)
 
 
 @dataclass(frozen=True)
@@ -495,7 +510,7 @@ def verify_track_a_r0_freeze(
 
     governance = cast(Mapping[str, object], manifest["governance"])
     plan = cast(Mapping[str, object], governance["plan"])
-    plan_path = PROJECT_ROOT / cast(str, plan["path"])
+    plan_path = resolve_project_path(cast(str, plan["path"]))
     plan_content = plan_path.read_bytes()
     if (
         len(plan_content) != plan["bytes"]
@@ -587,7 +602,7 @@ def _nested_list(
 def _artifact_identity(path: Path) -> dict[str, object]:
     content = path.read_bytes()
     return {
-        "path": path.relative_to(PROJECT_ROOT).as_posix(),
+        "path": logical_project_path(path),
         "sha256": _sha256(content),
         "bytes": len(content),
     }
@@ -648,7 +663,7 @@ def _verify_current_historical_artifacts(
     )
     for identity in identities:
         relative_path = cast(str, identity["path"])
-        path = PROJECT_ROOT / relative_path
+        path = resolve_project_path(relative_path)
         if not path.is_file() or path.is_symlink():
             raise ValueError(
                 f"Historical artifact is missing or unsafe: {relative_path}."
@@ -666,7 +681,9 @@ def _verify_current_historical_artifacts(
         PROJECT_ROOT
         / "src/evaluation/datasets/enterprise_phase0_v1.manifest.json"
     )
-    phase0_v1_report_path = PROJECT_ROOT / "phase0_baseline_results.json"
+    phase0_v1_report_path = track_a_release_artifact(
+        "phase0_baseline_results.json"
+    )
     phase0_manifest = _load_r4_json(
         phase0_v1_manifest_path,
         "Enterprise Phase 0 v1 manifest",

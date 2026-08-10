@@ -49,6 +49,7 @@ from src.evaluation.track_a_closure import verify_track_a_r0_freeze
 from src.evaluation.track_a_r1 import verify_r1_artifact_provenance
 from src.evaluation.track_a_r3 import (
     PROJECT_ROOT,
+    R1_RESULTS_PATH,
     R3_V2_SPEC,
     R3ValidationError,
     TrackAR3EvidenceSpec,
@@ -764,7 +765,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "identity": evidence_identity(spec),
         "baseline": {
             "source": "track_a_pre_upgrade_baseline_v2.json",
-            "sha256": sha256_file(PROJECT_ROOT / "track_a_pre_upgrade_baseline_v2.json"),
+            "sha256": sha256_file(R1_RESULTS_PATH),
             "profile": "pre_track_a_controlled_top_k_6",
             "same_top_k": True,
             "same_dataset": True,

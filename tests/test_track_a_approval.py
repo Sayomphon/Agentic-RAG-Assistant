@@ -6,6 +6,7 @@ import copy
 import unittest
 from unittest.mock import patch
 
+from src.evaluation.artifact_paths import logical_project_path
 from src.evaluation.track_a_approval import (
     HUMAN_APPROVAL_SCHEMA_VERSION,
     PRODUCT_APPROVAL_SCHEMA_VERSION,
@@ -61,9 +62,7 @@ def _human_artifact() -> dict[str, object]:
         "reviewed_at": "2026-08-04",
         "reviewer": _person("Domain Reviewer", "Domain Reviewer"),
         "answer_evidence": {
-            "path": R3_V2_SPEC.answer_json_path.relative_to(
-                PROJECT_ROOT
-            ).as_posix(),
+            "path": logical_project_path(R3_V2_SPEC.answer_json_path),
             "sha256": sha256_file(R3_V2_SPEC.answer_json_path),
         },
         "private_review_bundle": R3_V2_SPEC.private_review_path.relative_to(
@@ -107,7 +106,7 @@ def _product_artifact() -> dict[str, object]:
         },
         "evidence_bundle": [
             {
-                "path": path.relative_to(PROJECT_ROOT).as_posix(),
+                "path": logical_project_path(path),
                 "sha256": "a" * 64,
             }
             for path in required_paths

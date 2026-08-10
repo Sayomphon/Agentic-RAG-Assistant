@@ -52,6 +52,10 @@ from src.evaluation.baseline_dataset import (
     load_baseline_cases,
     validate_baseline_cases,
 )
+from src.evaluation.artifact_paths import (
+    PROJECT_ROOT,
+    track_a_release_artifact,
+)
 from src.evaluation.run_baseline import (
     _case_payload,
     _checks_table,
@@ -68,15 +72,18 @@ from src.retrievers.hybrid import HybridRetriever
 from src.retrievers.keyword import BM25Retriever
 from src.retrievers.reranker import LocalCrossEncoderReranker
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-BASELINE_PATH = PROJECT_ROOT / "baseline_results.json"
-RESULTS_JSON_PATH = PROJECT_ROOT / "track_a_ablation_results_v2.json"
-RESULTS_MARKDOWN_PATH = PROJECT_ROOT / "track_a_ablation_results_v2.md"
+BASELINE_PATH = track_a_release_artifact("baseline_results.json")
+RESULTS_JSON_PATH = track_a_release_artifact(
+    "track_a_ablation_results_v2.json"
+)
+RESULTS_MARKDOWN_PATH = track_a_release_artifact(
+    "track_a_ablation_results_v2.md"
+)
 PREPARED_CACHE_PATH = PROJECT_ROOT / ".cache" / "track-a-step3-prepared.json"
 _HISTORICAL_RESULT_PATHS = frozenset(
     {
-        (PROJECT_ROOT / "track_a_step3_results.json").resolve(),
-        (PROJECT_ROOT / "track_a_step3_results.md").resolve(),
+        track_a_release_artifact("track_a_step3_results.json").resolve(),
+        track_a_release_artifact("track_a_step3_results.md").resolve(),
     }
 )
 

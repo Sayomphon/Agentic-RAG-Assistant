@@ -23,6 +23,10 @@ from typing import cast
 
 from dotenv import load_dotenv
 
+from src.evaluation.artifact_paths import (
+    resolve_project_path,
+    track_a_release_artifact,
+)
 from src.evaluation.baseline_support import (
     PROJECT_ROOT,
     run_contract_check,
@@ -37,12 +41,18 @@ from src.evaluation.track_a_closure import (
 
 R1_SCHEMA_VERSION = "track-a-pre-upgrade-baseline-v2"
 R1_BASELINE_ID = "track-a-pre-upgrade-v2"
-R1_RESULTS_JSON_PATH = PROJECT_ROOT / "track_a_pre_upgrade_baseline_v2.json"
-R1_RESULTS_MARKDOWN_PATH = PROJECT_ROOT / "track_a_pre_upgrade_baseline_v2.md"
+R1_RESULTS_JSON_PATH = track_a_release_artifact(
+    "track_a_pre_upgrade_baseline_v2.json"
+)
+R1_RESULTS_MARKDOWN_PATH = track_a_release_artifact(
+    "track_a_pre_upgrade_baseline_v2.md"
+)
 LEGACY_WORKER_PATH = (
     PROJECT_ROOT / "src" / "evaluation" / "legacy_step1_worker.py"
 )
-PHASE0_RESULTS_PATH = PROJECT_ROOT / "phase0_baseline_results.json"
+PHASE0_RESULTS_PATH = track_a_release_artifact(
+    "phase0_baseline_results.json"
+)
 
 _WORKER_SCHEMA_VERSION = "track-a-legacy-step1-worker-v1"
 _MAX_JSON_BYTES = 2_000_000
@@ -1481,7 +1491,7 @@ def verify_r1_artifact_provenance(
     )
     post_profile = profiles["post_track_a_selected_top_k_6"]
     evidence = cast(Mapping[str, object], post_profile["evidence"])
-    evidence_path = PROJECT_ROOT / cast(str, evidence["path"])
+    evidence_path = resolve_project_path(cast(str, evidence["path"]))
     if _sha256_file(evidence_path) != evidence["sha256"]:
         raise R1ValidationError("Post-Track-A evidence identity does not match.")
     return artifact

@@ -21,10 +21,13 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from src.config import KB_PATH
+from src.evaluation.artifact_paths import (
+    PROJECT_ROOT,
+    legacy_evaluation_artifact,
+)
 from src.evaluation.run_eval import CaseResult, summarize
 from src.retrievers.base import load_chunks
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REQUIREMENTS_PATH = PROJECT_ROOT / "requirements.txt"
 
 _UNIT_TEST_COUNT = re.compile(r"Ran (?P<count>\d+) tests?")
@@ -229,7 +232,7 @@ def run_contract_check() -> CheckResult:
 
 def run_answer_evaluation(mode: str) -> CheckResult:
     """Run the existing answer-level quality gate with a fresh-report check."""
-    answer_report = PROJECT_ROOT / "answer_eval_results.md"
+    answer_report = legacy_evaluation_artifact("answer_eval_results.md")
     previous_mtime = (
         answer_report.stat().st_mtime_ns if answer_report.is_file() else None
     )

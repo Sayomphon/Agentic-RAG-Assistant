@@ -14,6 +14,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import cast
 
+from src.evaluation.artifact_paths import (
+    TRACK_A_RELEASE_ROOT,
+    logical_project_path,
+    resolve_project_path,
+    track_a_release_artifact,
+)
 from src.evaluation.baseline_dataset import load_baseline_cases
 from src.evaluation.phase0 import (
     PHASE0_V3_SPEC,
@@ -102,8 +108,10 @@ class TrackAClosureSpec:
         if not self.closure_id or not self.assessment_schema_version:
             raise ValueError("Closure identities must be non-empty.")
         for path in (self.assessment_json_path, self.report_markdown_path):
-            if path.parent != PROJECT_ROOT:
-                raise ValueError("R4 closure outputs must stay at project root.")
+            if path.parent != TRACK_A_RELEASE_ROOT:
+                raise ValueError(
+                    "R4 closure outputs must stay in the Track A release archive."
+                )
 
 
 TRACK_A_R4_V3_SPEC = TrackAClosureSpec(
@@ -113,8 +121,12 @@ TRACK_A_R4_V3_SPEC = TrackAClosureSpec(
     r3_spec=R3_V5_SPEC,
     approval_spec=TRACK_A_APPROVAL_V1_SPEC,
     phase0_spec=PHASE0_V3_SPEC,
-    assessment_json_path=PROJECT_ROOT / "track_a_closure_assessment_v3.json",
-    report_markdown_path=PROJECT_ROOT / "track_a_closure_report_v3.md",
+    assessment_json_path=track_a_release_artifact(
+        "track_a_closure_assessment_v3.json"
+    ),
+    report_markdown_path=track_a_release_artifact(
+        "track_a_closure_report_v3.md"
+    ),
 )
 
 
@@ -134,7 +146,7 @@ def _artifact_identity(path: Path) -> dict[str, object]:
     if not path.is_file() or path.is_symlink():
         raise R3ValidationError(f"Evidence artifact is missing or unsafe: {path}.")
     return {
-        "path": path.relative_to(PROJECT_ROOT).as_posix(),
+        "path": logical_project_path(path),
         "sha256": sha256_file(path),
         "bytes": path.stat().st_size,
     }
@@ -148,7 +160,7 @@ def _verify_committed_artifacts(
 ) -> int:
     """Compare a bounded evidence set byte-for-byte with one Git commit."""
     for relative_path in relative_paths:
-        path = PROJECT_ROOT / relative_path
+        path = resolve_project_path(relative_path)
         if not path.is_file() or path.is_symlink():
             raise R3ValidationError(
                 f"{label} is missing or unsafe: {relative_path}."
@@ -661,7 +673,7 @@ def build_track_a_r4_v3_assessment(
             _artifact_identity(path)
             for path in sorted(
                 evidence_paths,
-                key=lambda item: item.relative_to(PROJECT_ROOT).as_posix(),
+                key=logical_project_path,
             )
         ],
     }

@@ -33,7 +33,6 @@ from __future__ import annotations
 import re
 import sys
 from datetime import datetime
-from pathlib import Path
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
@@ -41,10 +40,11 @@ from pydantic import BaseModel, Field
 from src.agents import get_llm
 from src.agents.reporter import NOT_FOUND_SENTENCE
 from src.config import MODEL_NAME, TOP_K
+from src.evaluation.artifact_paths import legacy_evaluation_artifact
 from src.evaluation.run_qa import QUESTIONS, run_question
 from src.graph import build_graph
 
-RESULTS_PATH = Path("answer_eval_results.md")
+RESULTS_PATH = legacy_evaluation_artifact("answer_eval_results.md")
 FAITHFULNESS_THRESHOLD = 0.9
 RELEVANCE_THRESHOLD = 4.0
 

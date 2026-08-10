@@ -18,6 +18,10 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import cast
 
+from src.evaluation.artifact_paths import (
+    logical_project_path,
+    resolve_project_path,
+)
 from src.evaluation.track_a_r3 import (
     PROJECT_ROOT,
     R3_DATASET_CASE_COUNT,
@@ -201,7 +205,7 @@ def _evidence_reference(
     _exact_fields(reference, {"path", "sha256"}, label)
     relative_path = _safe_relative_path(reference["path"], f"{label}.path")
     expected_hash = _digest(reference["sha256"], f"{label}.sha256")
-    path = PROJECT_ROOT / relative_path
+    path = resolve_project_path(relative_path)
     if not path.is_file() or path.is_symlink():
         raise R3ValidationError(f"{label} does not reference a regular file.")
     if sha256_file(path) != expected_hash:
@@ -251,9 +255,9 @@ def validate_human_approval(
         artifact["answer_evidence"],
         "Human approval.answer_evidence",
     )
-    if answer_reference["path"] != r3_spec.answer_json_path.relative_to(
-        PROJECT_ROOT
-    ).as_posix():
+    if answer_reference["path"] != logical_project_path(
+        r3_spec.answer_json_path
+    ):
         raise R3ValidationError(
             "Human approval must reference the selected R3 answer evidence."
         )
@@ -413,10 +417,10 @@ def validate_product_approval(
         for index, item in enumerate(evidence)
     ]
     required_paths = {
-        r3_spec.ablation_json_path.relative_to(PROJECT_ROOT).as_posix(),
-        r3_spec.answer_json_path.relative_to(PROJECT_ROOT).as_posix(),
-        r3_spec.performance_json_path.relative_to(PROJECT_ROOT).as_posix(),
-        approval_spec.human_json_path.relative_to(PROJECT_ROOT).as_posix(),
+        logical_project_path(r3_spec.ablation_json_path),
+        logical_project_path(r3_spec.answer_json_path),
+        logical_project_path(r3_spec.performance_json_path),
+        logical_project_path(approval_spec.human_json_path),
     }
     actual_paths = {cast(str, reference["path"]) for reference in references}
     if len(actual_paths) != len(references):

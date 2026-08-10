@@ -36,12 +36,19 @@ from src.config import (
     SEARCH_MODE,
     TOP_K,
 )
+from src.evaluation.artifact_paths import (
+    PROJECT_ROOT,
+    TRACK_A_RELEASE_ROOT,
+    logical_project_path,
+    track_a_release_artifact,
+)
 from src.evaluation.baseline_dataset import DATASET_PATH, file_sha256
 from src.evaluation.run_baseline import corpus_snapshot
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 R3_DATASET_CASE_COUNT = 40
-R1_RESULTS_PATH = PROJECT_ROOT / "track_a_pre_upgrade_baseline_v2.json"
+R1_RESULTS_PATH = track_a_release_artifact(
+    "track_a_pre_upgrade_baseline_v2.json"
+)
 
 
 @dataclass(frozen=True)
@@ -78,8 +85,10 @@ class TrackAR3EvidenceSpec:
         )
         if len(set(published_paths)) != len(published_paths):
             raise ValueError("R3 published evidence paths must be unique.")
-        if any(path.parent != PROJECT_ROOT for path in published_paths):
-            raise ValueError("R3 published evidence must stay at project root.")
+        if any(path.parent != TRACK_A_RELEASE_ROOT for path in published_paths):
+            raise ValueError(
+                "R3 published evidence must stay in the Track A release archive."
+            )
         cache_root = (PROJECT_ROOT / ".cache").resolve()
         review_parent = self.private_review_path.parent.resolve()
         if cache_root != review_parent and cache_root not in review_parent.parents:
@@ -104,12 +113,20 @@ R3_V2_SPEC = TrackAR3EvidenceSpec(
     answer_schema_version="track-a-r3-answer-evaluation-v2",
     performance_schema_version="track-a-r3-performance-v2",
     private_review_schema_version="track-a-r3-human-review-v1",
-    ablation_json_path=PROJECT_ROOT / "track_a_ablation_results_v2.json",
-    ablation_markdown_path=PROJECT_ROOT / "track_a_ablation_results_v2.md",
-    answer_json_path=PROJECT_ROOT / "track_a_answer_results_v2.json",
-    answer_markdown_path=PROJECT_ROOT / "track_a_answer_results_v2.md",
-    performance_json_path=PROJECT_ROOT / "track_a_performance_results_v2.json",
-    performance_markdown_path=PROJECT_ROOT / "track_a_performance_results_v2.md",
+    ablation_json_path=track_a_release_artifact(
+        "track_a_ablation_results_v2.json"
+    ),
+    ablation_markdown_path=track_a_release_artifact(
+        "track_a_ablation_results_v2.md"
+    ),
+    answer_json_path=track_a_release_artifact("track_a_answer_results_v2.json"),
+    answer_markdown_path=track_a_release_artifact("track_a_answer_results_v2.md"),
+    performance_json_path=track_a_release_artifact(
+        "track_a_performance_results_v2.json"
+    ),
+    performance_markdown_path=track_a_release_artifact(
+        "track_a_performance_results_v2.md"
+    ),
     private_review_path=(
         PROJECT_ROOT / ".cache/track-a-r3-human-review-v1.json"
     ),
@@ -127,12 +144,20 @@ R3_V3_SPEC = TrackAR3EvidenceSpec(
     answer_schema_version="track-a-r3-answer-evaluation-v3",
     performance_schema_version="track-a-r3-performance-v3",
     private_review_schema_version="track-a-r3-human-review-v2",
-    ablation_json_path=PROJECT_ROOT / "track_a_ablation_results_v3.json",
-    ablation_markdown_path=PROJECT_ROOT / "track_a_ablation_results_v3.md",
-    answer_json_path=PROJECT_ROOT / "track_a_answer_results_v3.json",
-    answer_markdown_path=PROJECT_ROOT / "track_a_answer_results_v3.md",
-    performance_json_path=PROJECT_ROOT / "track_a_performance_results_v3.json",
-    performance_markdown_path=PROJECT_ROOT / "track_a_performance_results_v3.md",
+    ablation_json_path=track_a_release_artifact(
+        "track_a_ablation_results_v3.json"
+    ),
+    ablation_markdown_path=track_a_release_artifact(
+        "track_a_ablation_results_v3.md"
+    ),
+    answer_json_path=track_a_release_artifact("track_a_answer_results_v3.json"),
+    answer_markdown_path=track_a_release_artifact("track_a_answer_results_v3.md"),
+    performance_json_path=track_a_release_artifact(
+        "track_a_performance_results_v3.json"
+    ),
+    performance_markdown_path=track_a_release_artifact(
+        "track_a_performance_results_v3.md"
+    ),
     private_review_path=(
         PROJECT_ROOT / ".cache/track-a-r3-human-review-v2.json"
     ),
@@ -150,12 +175,20 @@ R3_V4_SPEC = TrackAR3EvidenceSpec(
     answer_schema_version="track-a-r3-answer-evaluation-v4",
     performance_schema_version="track-a-r3-performance-v4",
     private_review_schema_version="track-a-r3-human-review-v3",
-    ablation_json_path=PROJECT_ROOT / "track_a_ablation_results_v4.json",
-    ablation_markdown_path=PROJECT_ROOT / "track_a_ablation_results_v4.md",
-    answer_json_path=PROJECT_ROOT / "track_a_answer_results_v4.json",
-    answer_markdown_path=PROJECT_ROOT / "track_a_answer_results_v4.md",
-    performance_json_path=PROJECT_ROOT / "track_a_performance_results_v4.json",
-    performance_markdown_path=PROJECT_ROOT / "track_a_performance_results_v4.md",
+    ablation_json_path=track_a_release_artifact(
+        "track_a_ablation_results_v4.json"
+    ),
+    ablation_markdown_path=track_a_release_artifact(
+        "track_a_ablation_results_v4.md"
+    ),
+    answer_json_path=track_a_release_artifact("track_a_answer_results_v4.json"),
+    answer_markdown_path=track_a_release_artifact("track_a_answer_results_v4.md"),
+    performance_json_path=track_a_release_artifact(
+        "track_a_performance_results_v4.json"
+    ),
+    performance_markdown_path=track_a_release_artifact(
+        "track_a_performance_results_v4.md"
+    ),
     private_review_path=(
         PROJECT_ROOT / ".cache/track-a-r3-human-review-v3.json"
     ),
@@ -173,12 +206,20 @@ R3_V5_SPEC = TrackAR3EvidenceSpec(
     answer_schema_version="track-a-r3-answer-evaluation-v5",
     performance_schema_version="track-a-r3-performance-v5",
     private_review_schema_version="track-a-r3-human-review-v4",
-    ablation_json_path=PROJECT_ROOT / "track_a_ablation_results_v5.json",
-    ablation_markdown_path=PROJECT_ROOT / "track_a_ablation_results_v5.md",
-    answer_json_path=PROJECT_ROOT / "track_a_answer_results_v5.json",
-    answer_markdown_path=PROJECT_ROOT / "track_a_answer_results_v5.md",
-    performance_json_path=PROJECT_ROOT / "track_a_performance_results_v5.json",
-    performance_markdown_path=PROJECT_ROOT / "track_a_performance_results_v5.md",
+    ablation_json_path=track_a_release_artifact(
+        "track_a_ablation_results_v5.json"
+    ),
+    ablation_markdown_path=track_a_release_artifact(
+        "track_a_ablation_results_v5.md"
+    ),
+    answer_json_path=track_a_release_artifact("track_a_answer_results_v5.json"),
+    answer_markdown_path=track_a_release_artifact("track_a_answer_results_v5.md"),
+    performance_json_path=track_a_release_artifact(
+        "track_a_performance_results_v5.json"
+    ),
+    performance_markdown_path=track_a_release_artifact(
+        "track_a_performance_results_v5.md"
+    ),
     private_review_path=(
         PROJECT_ROOT / ".cache/track-a-r3-human-review-v4.json"
     ),
@@ -518,8 +559,10 @@ def validate_new_output_paths(*paths: Path) -> None:
             raise FileExistsError(
                 f"Refusing to overwrite versioned R3 evidence: {path}."
             )
-        if path.parent.resolve() != PROJECT_ROOT.resolve():
-            raise R3ValidationError("Published R3 evidence must stay at project root.")
+        if path.parent.resolve() != TRACK_A_RELEASE_ROOT.resolve():
+            raise R3ValidationError(
+                "Published R3 evidence must stay in the Track A release archive."
+            )
 
 
 def write_versioned_pair(
@@ -793,7 +836,7 @@ def validate_r3_evidence_bundle(
         "required_human_review_case_count": len(required_case_ids),
         "artifacts": [
             {
-                "path": path.relative_to(PROJECT_ROOT).as_posix(),
+                "path": logical_project_path(path),
                 "sha256": sha256_file(path),
                 "bytes": path.stat().st_size,
             }
@@ -855,7 +898,7 @@ def verify_r3_official_preconditions(
         spec.performance_markdown_path,
     )
     existing = [
-        path.relative_to(PROJECT_ROOT).as_posix()
+        logical_project_path(path)
         for path in output_paths
         if path.exists()
     ]
