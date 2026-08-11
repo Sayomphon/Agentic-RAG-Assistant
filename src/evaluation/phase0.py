@@ -62,6 +62,7 @@ from src.evaluation.baseline_dataset import (
     file_sha256,
     validate_baseline_cases,
 )
+from src.evaluation.artifact_paths import track_a_release_artifact
 from src.evaluation.baseline_support import (
     PROJECT_ROOT,
     corpus_snapshot,
@@ -90,8 +91,12 @@ PHASE0_MANIFEST_PATH = (
     / "datasets"
     / "enterprise_phase0_v1.manifest.json"
 )
-PHASE0_RESULTS_JSON_PATH = PROJECT_ROOT / "phase0_baseline_results.json"
-PHASE0_RESULTS_MARKDOWN_PATH = PROJECT_ROOT / "phase0_baseline_results.md"
+PHASE0_RESULTS_JSON_PATH = track_a_release_artifact(
+    "phase0_baseline_results.json"
+)
+PHASE0_RESULTS_MARKDOWN_PATH = track_a_release_artifact(
+    "phase0_baseline_results.md"
+)
 PHASE0_V1_SPEC = Phase0BaselineSpec(
     baseline_id=PHASE0_BASELINE_ID,
     manifest_schema_version=PHASE0_SCHEMA_VERSION,
@@ -111,8 +116,12 @@ PHASE0_V2_SPEC = Phase0BaselineSpec(
         / "datasets"
         / "enterprise_phase0_v2.manifest.json"
     ),
-    results_json_path=PROJECT_ROOT / "phase0_v2_baseline_results.json",
-    results_markdown_path=PROJECT_ROOT / "phase0_v2_baseline_results.md",
+    results_json_path=track_a_release_artifact(
+        "phase0_v2_baseline_results.json"
+    ),
+    results_markdown_path=track_a_release_artifact(
+        "phase0_v2_baseline_results.md"
+    ),
     include_remediation_config=True,
 )
 PHASE0_V3_SPEC = Phase0BaselineSpec(
@@ -125,8 +134,12 @@ PHASE0_V3_SPEC = Phase0BaselineSpec(
         / "datasets"
         / "enterprise_phase0_v3.manifest.json"
     ),
-    results_json_path=PROJECT_ROOT / "phase0_v3_baseline_results.json",
-    results_markdown_path=PROJECT_ROOT / "phase0_v3_baseline_results.md",
+    results_json_path=track_a_release_artifact(
+        "phase0_v3_baseline_results.json"
+    ),
+    results_markdown_path=track_a_release_artifact(
+        "phase0_v3_baseline_results.md"
+    ),
     include_remediation_config=True,
 )
 

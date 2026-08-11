@@ -21,6 +21,7 @@ from src.evaluation.track_a_closure import (
     verify_track_a_r0_freeze,
     verify_track_a_r0_repository_state,
 )
+from src.evaluation.track_a_r3 import R3_V2_SPEC
 
 
 class TrackAClosureManifestTests(unittest.TestCase):
@@ -177,7 +178,7 @@ class TrackAR4AssessmentTests(unittest.TestCase):
         self.assertNotIn("en_remote_work_days", report)
 
     def test_identity_mismatch_fails_before_decision(self) -> None:
-        source = Path("track_a_answer_results_v2.json")
+        source = R3_V2_SPEC.answer_json_path
         payload = json.loads(source.read_text(encoding="utf-8"))
         payload["identity"]["corpus"]["sha256"] = "0" * 64
 

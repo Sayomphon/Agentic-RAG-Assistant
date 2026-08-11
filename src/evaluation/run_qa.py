@@ -19,13 +19,13 @@ from __future__ import annotations
 import sys
 import time
 from datetime import datetime
-from pathlib import Path
 
 from src.config import MAX_SEARCH_ATTEMPTS, MODEL_NAME, TOP_K
+from src.evaluation.artifact_paths import legacy_evaluation_artifact
 from src.evaluation.testset import TEST_SET
 from src.graph import build_graph
 
-RESULTS_PATH = Path("sample_qa_results.md")
+RESULTS_PATH = legacy_evaluation_artifact("sample_qa_results.md")
 
 # Every golden-set question (13 answerable across all categories + 2
 # negative), plus two specials the golden set cannot express: a Thai

@@ -224,8 +224,8 @@ R4 v3 ตรวจเพิ่ม:
 Outputs:
 
 ```text
-track_a_closure_assessment_v3.json
-track_a_closure_report_v3.md
+artifacts/releases/track-a-v1.0.0/track_a_closure_assessment_v3.json
+artifacts/releases/track-a-v1.0.0/track_a_closure_report_v3.md
 ```
 
 ## 6. M5 — Closure authorization

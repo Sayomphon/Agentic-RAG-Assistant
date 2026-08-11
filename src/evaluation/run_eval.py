@@ -26,7 +26,6 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
 from src.config import (
@@ -37,13 +36,14 @@ from src.config import (
     RRF_K,
     TOP_K,
 )
+from src.evaluation.artifact_paths import legacy_evaluation_artifact
 from src.evaluation.testset import TEST_SET
 from src.retrievers.base import Retriever, load_chunks
 from src.retrievers.dense import OpenAIEmbeddingRetriever
 from src.retrievers.hybrid import HybridRetriever
 from src.retrievers.keyword import BM25Retriever
 
-RESULTS_PATH = Path("evaluation_results.md")
+RESULTS_PATH = legacy_evaluation_artifact("evaluation_results.md")
 SUPPORTED_MODES = ("keyword", "semantic", "hybrid")
 
 

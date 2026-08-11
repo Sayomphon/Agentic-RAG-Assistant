@@ -113,11 +113,11 @@ mismatch.
 
 | Artifact | SHA-256 |
 |---|---|
-| [`track_a_closure_assessment_v3.json`](../track_a_closure_assessment_v3.json) | `5ed97253ab8670a33212f97800b92e5f1bd012eb935c957f2f650466643410af` |
-| [`track_a_closure_report_v3.md`](../track_a_closure_report_v3.md) | `fc3fc8fdc915ce3dd96b90b7d930bd14552845b931d110163801e5ede5775a1a` |
+| [`track_a_closure_assessment_v3.json`](../artifacts/releases/track-a-v1.0.0/track_a_closure_assessment_v3.json) | `5ed97253ab8670a33212f97800b92e5f1bd012eb935c957f2f650466643410af` |
+| [`track_a_closure_report_v3.md`](../artifacts/releases/track-a-v1.0.0/track_a_closure_report_v3.md) | `fc3fc8fdc915ce3dd96b90b7d930bd14552845b931d110163801e5ede5775a1a` |
 | [`TRACK_A_DECISION_RECORD_V2.json`](TRACK_A_DECISION_RECORD_V2.json) | `bb4c85c25488915e038c2c35b509f469e4330891bc9a9527765c48ebe2c4946b` |
 | [`enterprise_phase0_v3.manifest.json`](../src/evaluation/datasets/enterprise_phase0_v3.manifest.json) | `0c77cfe88e21f973feca4a32b65344b7574ec8796d9fbe939af3e114fab39fbd` |
-| [`phase0_v3_baseline_results.json`](../phase0_v3_baseline_results.json) | `6f0379d888d947c3226f6bbce31366c795624f737800084b96c24770cc5d4130` |
-| [`track_a_ablation_results_v5.json`](../track_a_ablation_results_v5.json) | `a76c0651182d86929cf2608c276c646c2b781d37b6671d4667c591fc8de2f8b3` |
-| [`track_a_answer_results_v5.json`](../track_a_answer_results_v5.json) | `99c8d7a557eae993ebdb1522cf4c1524dafc155a87c67a441288c30bc877f875` |
-| [`track_a_performance_results_v5.json`](../track_a_performance_results_v5.json) | `eeb9ae86035ab026e64fcc644c772d569ecfe2b8ebae045bedbf04ebe8405fe8` |
+| [`phase0_v3_baseline_results.json`](../artifacts/releases/track-a-v1.0.0/phase0_v3_baseline_results.json) | `6f0379d888d947c3226f6bbce31366c795624f737800084b96c24770cc5d4130` |
+| [`track_a_ablation_results_v5.json`](../artifacts/releases/track-a-v1.0.0/track_a_ablation_results_v5.json) | `a76c0651182d86929cf2608c276c646c2b781d37b6671d4667c591fc8de2f8b3` |
+| [`track_a_answer_results_v5.json`](../artifacts/releases/track-a-v1.0.0/track_a_answer_results_v5.json) | `99c8d7a557eae993ebdb1522cf4c1524dafc155a87c67a441288c30bc877f875` |
+| [`track_a_performance_results_v5.json`](../artifacts/releases/track-a-v1.0.0/track_a_performance_results_v5.json) | `eeb9ae86035ab026e64fcc644c772d569ecfe2b8ebae045bedbf04ebe8405fe8` |

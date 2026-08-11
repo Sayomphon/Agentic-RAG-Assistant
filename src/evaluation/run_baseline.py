@@ -45,6 +45,7 @@ from src.evaluation.baseline_dataset import (
     load_baseline_cases,
     validate_baseline_cases,
 )
+from src.evaluation.artifact_paths import track_a_release_artifact
 from src.evaluation.baseline_support import (
     CheckResult,
     case_payload as _case_payload,
@@ -67,8 +68,8 @@ from src.evaluation.run_eval import (
 )
 from src.retrievers.base import load_chunks
 
-RESULTS_JSON_PATH = PROJECT_ROOT / "baseline_results.json"
-RESULTS_MARKDOWN_PATH = PROJECT_ROOT / "baseline_results.md"
+RESULTS_JSON_PATH = track_a_release_artifact("baseline_results.json")
+RESULTS_MARKDOWN_PATH = track_a_release_artifact("baseline_results.md")
 SUPPORTED_MODES = ("keyword", "semantic", "hybrid")
 def retrieval_config_snapshot() -> dict[str, object]:
     """Return the non-secret settings needed to reproduce retrieval results."""
