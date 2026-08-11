@@ -3,7 +3,7 @@
 Public API — everything other layers may import lives here:
     - ``Chunk`` / ``ScoredChunk`` / ``Retriever`` / ``load_chunks`` (contracts)
     - ``has_english_search_terms`` (query-language probe for the agent layer)
-    - ``get_retriever`` (factory; selects by ``config.SEARCH_MODE``)
+    - ``get_retriever`` (factory; selects local or Qdrant backends lazily)
 
 Implementation modules (``keyword``, ``dense``, ``hybrid``) are internal;
 ``dense`` is imported lazily by the factory so keyword-only processes never

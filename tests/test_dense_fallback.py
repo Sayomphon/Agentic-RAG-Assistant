@@ -125,6 +125,27 @@ class FactoryDegradationTests(unittest.TestCase):
             HYBRID_MIN_COSINE,
         )
 
+    def test_explicit_local_aliases_reuse_existing_cached_backends(self) -> None:
+        with patch("src.retrievers.dense.OpenAIEmbeddingRetriever") as mock_dense:
+            mock_dense.return_value = Mock()
+            self.assertIs(
+                factory.get_retriever("semantic"),
+                factory.get_retriever("semantic_local"),
+            )
+            self.assertIs(
+                factory.get_retriever("hybrid"),
+                factory.get_retriever("hybrid_local"),
+            )
+
+    @patch("src.ingestion.qdrant_store.build_qdrant_client")
+    def test_qdrant_initialization_failure_falls_back_to_keyword(
+        self,
+        mock_client: Mock,
+    ) -> None:
+        mock_client.return_value.collection_exists.side_effect = RuntimeError("offline")
+        self.assertIsInstance(factory.get_retriever("qdrant"), BM25Retriever)
+        mock_client.return_value.close.assert_called_once_with()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -29,7 +29,18 @@ from src.retrievers.keyword import BM25Retriever
 
 logger = logging.getLogger(__name__)
 
-_KNOWN_MODES = ("keyword", "semantic", "hybrid")
+_MODE_ALIASES = {
+    "semantic_local": "semantic",
+    "hybrid_local": "hybrid",
+}
+_KNOWN_MODES = (
+    "keyword",
+    "semantic",
+    "semantic_local",
+    "hybrid",
+    "hybrid_local",
+    "qdrant",
+)
 
 
 def get_retriever(mode: str | None = None) -> Retriever:
@@ -48,7 +59,14 @@ def get_retriever(mode: str | None = None) -> Retriever:
     Raises:
         ValueError: If ``mode`` names an unknown implementation.
     """
-    return _build_retriever(mode if mode is not None else SEARCH_MODE)
+    selected = mode if mode is not None else SEARCH_MODE
+    if selected not in _KNOWN_MODES:
+        raise ValueError(
+            f"Unknown search mode {selected!r}; expected one of "
+            f"{_KNOWN_MODES}. (Add new modes here — the tool and agents "
+            "need no changes.)"
+        )
+    return _build_retriever(_MODE_ALIASES.get(selected, selected))
 
 
 @lru_cache(maxsize=1)
@@ -73,15 +91,43 @@ def _build_retriever(mode: str) -> Retriever:
     chunking, tokenization, and index builds all happen exactly once per
     process and mode.
     """
-    if mode not in _KNOWN_MODES:
-        raise ValueError(
-            f"Unknown search mode {mode!r}; expected one of "
-            f"{_KNOWN_MODES}. (Add new modes here — the tool and agents "
-            "need no changes.)"
-        )
     keyword = _keyword_retriever()
     if mode == "keyword":
         return keyword
+
+    if mode == "qdrant":
+        from src.config import (
+            DEFAULT_TENANT_ID,
+            EMBEDDING_MODEL,
+            QDRANT_API_KEY,
+            QDRANT_COLLECTION,
+            QDRANT_MIN_SCORE,
+            QDRANT_TIMEOUT_SECONDS,
+            QDRANT_URL,
+        )
+        from src.ingestion.qdrant_store import build_qdrant_client
+        from src.retrievers.qdrant import QdrantRetriever
+
+        client = None
+        try:
+            client = build_qdrant_client(
+                url=QDRANT_URL,
+                api_key=QDRANT_API_KEY,
+                timeout_seconds=QDRANT_TIMEOUT_SECONDS,
+            )
+            return QdrantRetriever(
+                client,
+                collection_name=QDRANT_COLLECTION,
+                tenant_id=DEFAULT_TENANT_ID,
+                embedding_model=EMBEDDING_MODEL,
+                min_score=QDRANT_MIN_SCORE,
+                fallback=keyword,
+            )
+        except Exception:
+            if client is not None:
+                client.close()
+            logger.warning("Qdrant mode unavailable; falling back to keyword mode.")
+            return keyword
 
     from src.retrievers.dense import EmbeddingIndexError, OpenAIEmbeddingRetriever
     from src.retrievers.hybrid import HybridRetriever

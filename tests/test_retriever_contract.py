@@ -11,6 +11,7 @@ from unittest.mock import Mock
 
 import numpy as np
 from openai import OpenAIError
+from qdrant_client import QdrantClient, models
 
 from src.retrievers.base import (
     RETRIEVER_CONTRACT_VERSION,
@@ -22,6 +23,7 @@ from src.retrievers.base import (
 from src.retrievers.dense import OpenAIEmbeddingRetriever
 from src.retrievers.hybrid import HybridRetriever
 from src.retrievers.keyword import BM25Retriever
+from src.retrievers.qdrant import QdrantRetriever
 from src.retrievers.reranker import RerankingRetriever
 
 _SEARCHABLE_TEXT = re.compile(r"[a-zA-Z0-9\u0e00-\u0e7f]")
@@ -110,12 +112,66 @@ class RetrieverContractTests(unittest.TestCase):
             candidate_k=2,
             min_reranker_score=None,
         )
+        cls.qdrant_client = QdrantClient(":memory:")
+        cls.qdrant_client.create_collection(
+            "contract",
+            vectors_config=models.VectorParams(
+                size=2,
+                distance=models.Distance.COSINE,
+            ),
+        )
+        cls.qdrant_client.upsert(
+            "contract",
+            points=[
+                models.PointStruct(
+                    id=1,
+                    vector=[1.0, 0.0],
+                    payload={
+                        "title": "Qdrant A",
+                        "content": "alpha evidence",
+                        "source_file": "contract-fixture.txt",
+                        "stable_index": 200,
+                        "tenant_id": "contract",
+                        "is_deleted": False,
+                        "effective_from": "2020-01-01T00:00:00Z",
+                        "effective_to": None,
+                    },
+                ),
+                models.PointStruct(
+                    id=2,
+                    vector=[0.0, 1.0],
+                    payload={
+                        "title": "Qdrant B",
+                        "content": "beta evidence",
+                        "source_file": "contract-fixture.txt",
+                        "stable_index": 201,
+                        "tenant_id": "contract",
+                        "is_deleted": False,
+                        "effective_from": "2020-01-01T00:00:00Z",
+                        "effective_to": None,
+                    },
+                ),
+            ],
+        )
+        qdrant = QdrantRetriever(
+            cls.qdrant_client,
+            collection_name="contract",
+            tenant_id="contract",
+            embedding_model="test",
+            min_score=-1.0,
+            embed_query=lambda _query: [1.0, 0.0],
+        )
         cls.retrievers: dict[str, tuple[Retriever, str]] = {
             "keyword": (keyword, "international travel approval"),
             "dense": (dense, "alpha"),
             "hybrid": (hybrid, "travel approval"),
             "reranked": (reranked, "travel approval"),
+            "qdrant": (qdrant, "alpha"),
         }
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.qdrant_client.close()
 
     def assert_valid_hits(self, hits: list[ScoredChunk], top_k: int) -> None:
         self.assertIsInstance(hits, list)

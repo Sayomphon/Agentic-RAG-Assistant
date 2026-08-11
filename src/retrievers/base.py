@@ -7,14 +7,13 @@ touching any other layer.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 from src.config import KB_PATH
+from src.ingestion.parser import SECTION_PATTERN
 
-_SECTION_PATTERN = re.compile(r"^--- (?P<title>.+?) ---$", re.MULTILINE)
 RETRIEVER_CONTRACT_VERSION = "1.0.0"
 
 
@@ -142,7 +141,7 @@ def load_chunks(path: str = KB_PATH) -> list[Chunk]:
     for kb_file in kb_files:
         raw = kb_file.read_text(encoding="utf-8")
         # re.split with one capture group yields [preamble, title1, body1, ...].
-        parts = _SECTION_PATTERN.split(raw)
+        parts = SECTION_PATTERN.split(raw)
         for title, body in zip(parts[1::2], parts[2::2]):
             if not body.strip():
                 continue
