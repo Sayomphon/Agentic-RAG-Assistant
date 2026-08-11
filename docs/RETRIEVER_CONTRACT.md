@@ -5,9 +5,9 @@
 **Safety amendment:** Track A R2 — fail-safe reranker cascade
 **Python interface:** `src.retrievers.base.Retriever`
 
-This contract isolates LangGraph, tools, evaluation, and future storage
-backends from retrieval implementation details. Keyword, dense, hybrid,
-reranked, and future Qdrant retrievers must satisfy the same observable
+This contract isolates LangGraph, tools, evaluation, and storage backends
+from retrieval implementation details. Keyword, dense, hybrid, reranked,
+and Qdrant retrievers must satisfy the same observable
 behavior.
 
 ## Interface
@@ -66,23 +66,26 @@ Initialization and query-time failures have different boundaries:
    the keyword retriever.
 2. A transient dense query failure increments `query_failure_count` and uses
    the configured fallback or returns `[]`.
-3. A Primary reranker timeout/load/inference failure increments
+3. A Qdrant query, query-embedding, or payload-validation failure increments
+   `query_failure_count` and uses the configured keyword fallback or returns
+   `[]`. Tenant and lifecycle filters are applied inside `query_points`.
+4. A Primary reranker timeout/load/inference failure increments
    `primary_reranker_failure_count` and tries the independently pinned
    Secondary reranker.
-4. If both rerankers fail, the production-default `fail_closed` policy returns
+5. If both rerankers fail, the production-default `fail_closed` policy returns
    `[]`. `fusion_order` may preserve the pre-rerank order only when explicitly
    enabled for a lab/debug run; `conservative` also closes unless a reviewed
    deterministic gate accepts evidence.
-5. Secondary use, Secondary failure, fail-closed, fusion fallback, active
+6. Secondary use, Secondary failure, fail-closed, fusion fallback, active
    model, and the last stable reason code remain visible through additive
    telemetry properties without changing `search(query, top_k)`.
-6. The `emergency_low_risk_only` Secondary policy fails closed for high-risk
+7. The `emergency_low_risk_only` Secondary policy fails closed for high-risk
    or multi-section intent. Track A A6 evidence shows the smaller model is not
    quality-equivalent for multi-section retrieval, so a successful Secondary
    inference is not sufficient authorization to expose its evidence.
-7. Fallback hits retain the fallback retriever's provenance; evaluation must
+8. Fallback hits retain the fallback retriever's provenance; evaluation must
    not report Secondary/fallback output as a healthy Primary baseline.
-8. Errors and logs must not include API keys, raw credentials, raw queries,
+9. Errors and logs must not include API keys, raw credentials, raw queries,
    full prompts, raw exception details, or document bodies.
 
 The final controlled-error/not-found decision remains outside this protocol;

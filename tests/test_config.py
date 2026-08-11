@@ -12,6 +12,8 @@ from src.config import (
     _RETRIEVAL_PROFILES,
     _env_choice,
     _env_optional_float,
+    _env_positive_float,
+    _env_positive_int,
     _env_revision,
 )
 
@@ -43,6 +45,23 @@ class OptionalFloatConfigTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(ValueError, "finite"):
                 _env_optional_float("TEST_GATE", 0.01)
+
+
+class PositiveConfigTests(unittest.TestCase):
+    def test_positive_values_are_accepted(self) -> None:
+        with patch.dict(os.environ, {"TEST_INT": "64", "TEST_FLOAT": "5.5"}, clear=True):
+            self.assertEqual(_env_positive_int("TEST_INT", 1), 64)
+            self.assertEqual(_env_positive_float("TEST_FLOAT", 1.0), 5.5)
+
+    def test_zero_negative_and_non_finite_values_are_rejected(self) -> None:
+        for raw in ("0", "-1"):
+            with patch.dict(os.environ, {"TEST_INT": raw}, clear=True):
+                with self.assertRaisesRegex(ValueError, "greater than zero"):
+                    _env_positive_int("TEST_INT", 1)
+        for raw in ("0", "nan", "inf"):
+            with patch.dict(os.environ, {"TEST_FLOAT": raw}, clear=True):
+                with self.assertRaisesRegex(ValueError, "positive finite"):
+                    _env_positive_float("TEST_FLOAT", 1.0)
 
 
 class RetrievalProfileConfigTests(unittest.TestCase):

@@ -8,8 +8,8 @@ a **Query Rewriter** reformulates the query (same intent, different wording)
 and retries, up to `MAX_SEARCH_ATTEMPTS`; a **Report Generator** synthesizes a
 grounded answer from the retrieved snippets only, falling back to a
 deterministic not-found sentence when nothing clears the relevance gates.
-Retrieval runs in one of three modes — **keyword** (BM25), **semantic**
-(embeddings), or **hybrid** (rank fusion of both) — behind one `Retriever`
+Retrieval runs in **keyword** (BM25), **semantic** (local NumPy embeddings),
+**hybrid** (local rank fusion), or the opt-in **qdrant** dense mode — behind one `Retriever`
 protocol, so the agents, tool, and graph never change when the strategy does.
 A CLI and a Streamlit UI drive the *same* compiled graph.
 
@@ -88,9 +88,11 @@ rewrite can never be silently overridden back to the original wording.
     │   ├── keyword.py        # title-aware BM25 + lexical gates
     │   ├── dense.py          # OpenAI embeddings + content-addressed disk cache
     │   ├── hybrid.py         # candidate expansion + rank fusion
+    │   ├── qdrant.py         # tenant/lifecycle-filtered shared vector backend
     │   ├── reranker.py       # lazy local multilingual cross-encoder + fallback
     │   ├── context.py        # dedup, diversity, and strict context budget
     │   └── factory.py        # get_retriever(mode): cached, lazy, keyword-fallback
+    ├── ingestion/            # deterministic source → incremental Qdrant pipeline
     ├── agents/               # router, retriever, query rewriter, reporter nodes
     └── evaluation/           # regression suite + comparative benchmark + run_qa
 ```
@@ -147,6 +149,73 @@ python -m src.evaluation.regression # exact-match regression suite (exit 1 on re
 python -m src.evaluation.run_eval   # comparative benchmark; see artifacts/evaluation/legacy/
 python -m unittest discover -v
 ```
+
+## Enterprise Track — Phase 1 Data & Vector Foundation
+
+Phase 1 adds a version-pinned Qdrant service and an idempotent ingestion
+pipeline without changing the approved Track A default answer path. Qdrant is
+bound to localhost for development; the Compose service persists its storage
+in a named volume and uses the unprivileged image.
+
+```bash
+docker compose up -d qdrant
+docker compose ps
+```
+
+Inspect the deterministic incremental diff without creating a collection,
+embedding content, upserting, or deleting anything:
+
+```bash
+venv/bin/python -m src.ingestion.pipeline dry-run \
+  --source knowledge_base.txt \
+  --tenant siam-innovate
+```
+
+Initial ingestion sends only titled chunk content to the configured OpenAI
+Embeddings project and therefore requires an explicit data-boundary flag:
+
+```bash
+venv/bin/python -m src.ingestion.pipeline ingest \
+  --source knowledge_base.txt \
+  --tenant siam-innovate \
+  --allow-corpus-embeddings
+```
+
+If an exact content-addressed Track A corpus cache already exists, initial
+ingestion can reuse it without transferring corpus content or making a paid
+API call:
+
+```bash
+venv/bin/python -m src.ingestion.pipeline ingest \
+  --source knowledge_base.txt \
+  --tenant siam-innovate \
+  --reuse-local-corpus-cache
+```
+
+Cache reuse is exact-text and fail-closed: changed content that is not in the
+cache is never assigned a stale vector.
+
+Re-running the same command classifies every unchanged chunk as `skipped` and
+makes zero embedding API calls. Changed chunks alone are re-embedded; removed
+chunks are tombstoned by default. Sanitized owner-readable job reports are
+written under `.cache/ingestion/jobs/` and contain counts and hashes, never
+document bodies, vectors, prompts, queries, credentials, or raw provider
+responses. Reports also record total ingestion and Qdrant upsert latency;
+`QdrantRetriever` exposes the latest query-embedding and vector-search latency
+as additive telemetry properties.
+
+After ingestion, exercise the new backend explicitly while retaining the
+existing modes and local aliases:
+
+```bash
+SEARCH_MODE=qdrant venv/bin/python main.py "What is the remote work policy?"
+# Programmatic aliases: semantic_local and hybrid_local
+```
+
+Qdrant initialization and query failures degrade to the existing shared BM25
+Retriever. Phase 1 stores and indexes classification/ACL metadata, but trusted
+identity-derived authorization remains a Phase 2 requirement; do not treat the
+development tenant setting as production authentication.
 
 The two evaluation harnesses have deliberately distinct roles: the
 **regression suite** (`regression.py`, 15 exact-match cases) pins the exact

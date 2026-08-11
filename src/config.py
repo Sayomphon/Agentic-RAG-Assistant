@@ -66,6 +66,22 @@ def _env_revision(name: str, default: str) -> str:
     return value
 
 
+def _env_positive_int(name: str, default: int) -> int:
+    """Read a strictly positive integer setting."""
+    value = int(os.getenv(name, str(default)))
+    if value <= 0:
+        raise ValueError(f"{name} must be greater than zero; received {value!r}.")
+    return value
+
+
+def _env_positive_float(name: str, default: float) -> float:
+    """Read a finite, strictly positive floating-point setting."""
+    value = float(os.getenv(name, str(default)))
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError(f"{name} must be a positive finite number; received {value!r}.")
+    return value
+
+
 @dataclass(frozen=True)
 class RetrievalProfile:
     """Named, reviewable retrieval settings applied before env overrides."""
@@ -158,11 +174,12 @@ MIN_RELATIVE_SCORE: float = float(os.getenv("MIN_RELATIVE_SCORE", "0.55"))
 TITLE_BOOST: float = float(os.getenv("TITLE_BOOST", "1.5"))
 THAI_TOKENIZER_ENABLED: bool = _env_bool("THAI_TOKENIZER_ENABLED", True)
 
-# Retrieval mode: "keyword" (BM25), "semantic" (embeddings), or "hybrid" (both)
+# Retrieval mode. Existing names remain stable; explicit ``*_local`` aliases
+# distinguish the in-process baseline from the opt-in Qdrant backend.
 SEARCH_MODE: str = _env_choice(
     "SEARCH_MODE",
     ACTIVE_RETRIEVAL_PROFILE.search_mode,
-    frozenset({"keyword", "semantic", "hybrid"}),
+    frozenset({"keyword", "semantic", "semantic_local", "hybrid", "hybrid_local", "qdrant"}),
 )
 
 # Agentic retry loop: total search attempts per query (first attempt included).
@@ -191,6 +208,28 @@ HYBRID_MIN_COSINE: float = float(
     )
 )
 EMBEDDING_CACHE_DIR: str = os.getenv("EMBEDDING_CACHE_DIR", ".cache")
+EMBEDDING_VERSION: str = os.getenv("EMBEDDING_VERSION", "v1")
+
+# Enterprise Phase 1 — Qdrant and incremental ingestion. Qdrant remains
+# opt-in; importing/running keyword mode does not import its client library.
+QDRANT_URL: str = os.getenv("QDRANT_URL", "http://localhost:6333")
+QDRANT_API_KEY: str | None = os.getenv("QDRANT_API_KEY") or None
+QDRANT_COLLECTION: str = os.getenv("QDRANT_COLLECTION", "enterprise_kb_v1")
+QDRANT_TIMEOUT_SECONDS: float = _env_positive_float("QDRANT_TIMEOUT_SECONDS", 5.0)
+QDRANT_MIN_SCORE: float = float(os.getenv("QDRANT_MIN_SCORE", str(MIN_COSINE)))
+DEFAULT_TENANT_ID: str = os.getenv("DEFAULT_TENANT_ID", "siam-innovate").strip()
+if not DEFAULT_TENANT_ID:
+    raise ValueError("DEFAULT_TENANT_ID must not be blank.")
+
+INGESTION_BATCH_SIZE: int = _env_positive_int("INGESTION_BATCH_SIZE", 64)
+INGESTION_DELETE_MODE: str = _env_choice(
+    "INGESTION_DELETE_MODE",
+    "tombstone",
+    frozenset({"tombstone", "hard"}),
+)
+CHUNKING_VERSION: str = os.getenv("CHUNKING_VERSION", "section-v1").strip()
+if not CHUNKING_VERSION:
+    raise ValueError("CHUNKING_VERSION must not be blank.")
 
 # Hybrid fusion ("rrf" is rank-based and scale-free; "weighted" kept for
 # evaluation comparison — see src/retrievers/hybrid.py for the rationale)
