@@ -563,8 +563,9 @@ Phase 3 is complete only when all conditions hold:
 
 **Implemented:** 2026-08-22
 **Implementation result:** `COMPLETE`
-**Release verification result:** `CONDITIONAL_PASS` — Docker runtime proof remains
-environment-blocked because no Docker, Podman or nerdctl daemon/runtime is available.
+**Release verification result:** `PASS` — local Docker build, effective identity and
+live health gates were verified on 2026-08-22. Target-environment production approval
+remains a separate Phase 5 gate.
 
 ### 11.1 Gate Results
 
@@ -575,8 +576,8 @@ environment-blocked because no Docker, Podman or nerdctl daemon/runtime is avail
 | Gate 2 — API contract | PASS | Versioned endpoints, strict OpenAPI schemas, trusted identity injection, spoof rejection, sanitized errors, liveness/readiness and W3C trace validation covered offline |
 | Gate 3 — runtime controls | PASS | Component/overall timeouts, bounded retries, output-token cap, real-worker capacity, rate limiting, tenant-budget seam and closed/open/half-open circuit transitions covered deterministically |
 | Gate 4 — ingestion jobs | PASS | Safe source boundary, trusted tenant/submitter, bounded queue, atomic `0700` directory/`0600` files, lifecycle/restart recovery and sanitized failures covered offline |
-| Gate 5 — container | CONDITIONAL | Static container tests and `docker compose config --quiet` pass; image build, effective UID and container health could not run because the local Docker API socket is absent |
-| Gate 6 — release evidence | PASS, subject to Gate 5 | Full suite, regression, Phase 2 security suite, compilation, dependency and integrity checks pass |
+| Gate 5 — container | PASS | Image `sha256:38a562b39df492f45ea51db2d706e16c001a214df42c60b04b311ac9d6953ea0` built; configured and effective UID/GID are `10001:10001`; API/Qdrant became healthy; live and ready endpoints returned HTTP 200 |
+| Gate 6 — release evidence | PASS | Full suite, regression, Phase 2 security suite, compilation, dependency and integrity checks pass |
 
 ### 11.2 Final Verification Evidence
 
@@ -621,7 +622,7 @@ The existing Key was reused only for credential-presence readiness verification.
 query, snippet, corpus, answer or embedding was sent to OpenAI during Phase 3
 verification. The smoke-test process was stopped and the port was confirmed closed.
 
-### 11.4 Integrity and Remaining Release Action
+### 11.4 Integrity and Remaining Production Actions
 
 - Track A frozen release digest after implementation:
   `b9b54b2853b32b8b4b501b3cee32a4c9de3bfb9622d7bb8fc28d7945f3bfb724`
@@ -630,8 +631,9 @@ verification. The smoke-test process was stopped and the port was confirmed clos
   zero cross-tenant and ACL leakage.
 - Phase 5 OIDC, shared multi-replica limiter/job state, secrets manager, TLS and full
   observability remain intentional later-phase scope, not hidden Phase 3 completion.
-- To turn the conditional release result into a full pass, run the following on a host
-  with a Docker daemon, then record image ID and effective UID as new evidence:
+- Local Docker evidence is recorded in Section 13. Every target environment must repeat
+  the build or immutable-image verification, effective identity and live health checks;
+  local Docker Desktop evidence does not replace the Phase 5 deployment approval.
 
 ```bash
 docker compose build api
@@ -641,4 +643,47 @@ docker compose exec -T api id -u
 docker compose down
 ```
 
-Expected UID is `10001`. These commands were not represented as executed in this record.
+Expected UID is `10001`. Do not run `docker compose down` during a live verification
+window unless the service owner explicitly requests teardown.
+
+## 12. Independent Re-verification (2026-08-22)
+
+Gap-closure review บน commit baseline
+`c63667177928024fd015cef672e9c13601c826c5` ตรวจ Phase 3 ซ้ำโดยไม่เปลี่ยน
+runtime contract:
+
+- application/API/runtime/ingestion/container focused tests: 53/53 passed
+- `/health/live`: HTTP 200; `/openapi.json`: HTTP 200 และมี versioned/operational
+  paths ครบ; `/health/ready`: HTTP 503 แบบ fail closed ภายใต้ local config ปัจจุบัน
+- `docker compose config --quiet`: passed
+- Docker image build, effective UID และ live container health: `Not Verifiable`
+  เพราะ Docker API socket ปฏิเสธการเชื่อมต่อ
+
+ดังนั้น repository implementation ของ Phase 3 ยังคงผ่าน แต่ Gate 5 live-container
+evidence ยังเป็น conditional ห้ามนับ static Dockerfile/Compose tests แทนผลรันจริง
+
+สถานะข้างต้นเป็นหลักฐานก่อน Docker daemon พร้อม และถูก supersede ด้วย live evidence
+ใน Section 13 โดยไม่ลบ historical record
+
+## 13. Live Docker Verification (2026-08-22)
+
+Docker Desktop 29.6.1 was used to close the local runtime gate:
+
+- `docker compose build api`: passed; image ID
+  `sha256:38a562b39df492f45ea51db2d706e16c001a214df42c60b04b311ac9d6953ea0`,
+  configured user `10001:10001`
+- `docker compose up -d qdrant api`: both services healthy
+- effective container UID/GID: `10001:10001`
+- `/health/live`: HTTP 200, `process=serving`
+- `/health/ready`: HTTP 200, application/credential/identity/retrieval all ready
+
+The first live start exposed PyThaiNLP attempting to create `/home/app` on the
+read-only root filesystem. The image now sets `PYTHAINLP_DATA` to the existing
+writable `/app/.cache/pythainlp` boundary and enables offline mode; a static
+container regression test pins this contract. Readiness used a command-local,
+development-only identity fixture. No query, corpus, snippet, answer, embedding or
+provider request was used.
+
+The local image size is 3,256,160,016 bytes because the shared dependency set includes
+Streamlit, sentence-transformers and Linux Torch accelerator libraries. This is a
+high-priority image-optimization backlog, not a failed runtime gate.

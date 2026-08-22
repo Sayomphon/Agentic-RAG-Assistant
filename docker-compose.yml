@@ -15,6 +15,7 @@ services:
       API_IDENTITY_MODE: ${API_IDENTITY_MODE:-development_fixture}
       API_DEFAULT_SEARCH_MODE: ${API_DEFAULT_SEARCH_MODE:-enterprise}
       API_ALLOWED_SEARCH_MODES: ${API_ALLOWED_SEARCH_MODES:-enterprise}
+      API_TRUSTED_HOSTS: ${API_TRUSTED_HOSTS:-localhost,127.0.0.1,testserver,api}
       API_INGESTION_SOURCE_ROOT: /app
       API_INGESTION_JOB_DIR: /app/.cache/api/ingestion_jobs
       API_ALLOW_CORPUS_EMBEDDINGS: ${API_ALLOW_CORPUS_EMBEDDINGS:-false}
