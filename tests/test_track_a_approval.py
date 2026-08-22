@@ -145,6 +145,10 @@ def _risk_artifact() -> dict[str, object]:
     }
 
 
+@unittest.skipUnless(
+    R3_V2_SPEC.private_review_path.is_file(),
+    "Owner-only Human-review evidence is unavailable.",
+)
 class HumanApprovalTests(unittest.TestCase):
     def test_approved_review_covers_exact_required_case_order(self) -> None:
         artifact = _human_artifact()
