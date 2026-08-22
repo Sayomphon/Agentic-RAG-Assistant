@@ -200,7 +200,7 @@ _RETRIEVAL_PROFILES = {
         reranker_failure_policy="fail_closed",
         secondary_policy="emergency_low_risk_only",
     ),
-    # Official Track A settings selected by the versioned Step 3 evidence.
+    # Historical Step 3 v1 profile retained for reproducible comparisons.
     "track_a_balanced_v1": RetrievalProfile(
         search_mode="hybrid",
         candidate_k=12,
@@ -214,8 +214,7 @@ _RETRIEVAL_PROFILES = {
         reranker_failure_policy="fail_closed",
         secondary_policy="all_supported",
     ),
-    # M1 remediation candidate. It is not an approved release identity until
-    # the versioned R3/R4 evidence and Human/Product gates complete.
+    # Approved by Track A R3 v5, R4 closure v3, and Human/Product gates.
     "track_a_balanced_v2": RetrievalProfile(
         search_mode="hybrid",
         candidate_k=10,

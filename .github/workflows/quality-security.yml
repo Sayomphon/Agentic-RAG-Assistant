@@ -40,6 +40,12 @@ jobs:
           venv/bin/python scripts/verify_frozen_release.py
           venv/bin/python scripts/security_scan.py
 
+      - name: Verify approved Track A runtime profile
+        env:
+          RETRIEVAL_PROFILE: track_a_balanced_v2
+          SEARCH_MODE: hybrid
+        run: venv/bin/python -m src.evaluation.verify_track_a_runtime
+
       - name: Audit dependencies and generate CycloneDX SBOM
         run: |
           mkdir -p .cache/security
