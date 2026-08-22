@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.agents import get_llm
-from src.config import SEARCH_MODE, TOP_K
+from src.config import API_RETRIEVAL_LLM_TIMEOUT_SECONDS, SEARCH_MODE, TOP_K
 from src.retrievers.context import ContextBuilder
 from src.tools.retrieval import has_english_search_terms, search_knowledge_base
 from src.security import IdentityContext
@@ -110,7 +110,7 @@ def retriever_node(state: PipelineState) -> dict[str, object]:
         # Retry attempt: always trust the rewriter's query.
         search_query = rewritten_query
     else:
-        llm_with_tool = get_llm().bind_tools(
+        llm_with_tool = get_llm(API_RETRIEVAL_LLM_TIMEOUT_SECONDS).bind_tools(
             [search_knowledge_base],
             tool_choice="required",  # structural guardrail: answering is impossible
         )

@@ -12,6 +12,7 @@ from src.config import (
     _RETRIEVAL_PROFILES,
     _env_choice,
     _env_csv,
+    _env_non_negative_int,
     _env_optional_float,
     _env_positive_float,
     _env_positive_int,
@@ -76,6 +77,13 @@ class PositiveConfigTests(unittest.TestCase):
             with patch.dict(os.environ, {"TEST_FLOAT": raw}, clear=True):
                 with self.assertRaisesRegex(ValueError, "positive finite"):
                     _env_positive_float("TEST_FLOAT", 1.0)
+
+    def test_non_negative_integer_allows_zero_and_rejects_negative(self) -> None:
+        with patch.dict(os.environ, {"TEST_RETRIES": "0"}, clear=True):
+            self.assertEqual(_env_non_negative_int("TEST_RETRIES", 2), 0)
+        with patch.dict(os.environ, {"TEST_RETRIES": "-1"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "must not be negative"):
+                _env_non_negative_int("TEST_RETRIES", 2)
 
 
 class RetrievalProfileConfigTests(unittest.TestCase):

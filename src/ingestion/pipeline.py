@@ -272,7 +272,8 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _failure_code(exc: BaseException) -> str:
+def ingestion_failure_code(exc: BaseException) -> str:
+    """Map one ingestion failure to a sanitized stable code."""
     if isinstance(exc, CorpusTransferApprovalRequired):
         return "CORPUS_TRANSFER_APPROVAL_REQUIRED"
     if isinstance(exc, EmbeddingError):
@@ -327,7 +328,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except Exception as exc:
         if os.getenv("AGENTIC_RAG_DEBUG", "").strip().lower() in {"1", "true", "yes"}:
             raise
-        print(f"Ingestion failed ({_failure_code(exc)}).", file=sys.stderr)
+        print(f"Ingestion failed ({ingestion_failure_code(exc)}).", file=sys.stderr)
         return 1
     finally:
         if client is not None:

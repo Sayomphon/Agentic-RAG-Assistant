@@ -19,6 +19,8 @@ from openai import (
     RateLimitError,
 )
 
+from src.config import API_EMBEDDING_TIMEOUT_SECONDS, API_PROVIDER_MAX_RETRIES
+
 
 class EmbeddingError(RuntimeError):
     """Base sanitized embedding failure."""
@@ -159,7 +161,7 @@ class OpenAIBatchEmbedder:
         *,
         model: str,
         client: OpenAI | None = None,
-        max_retries: int = 3,
+        max_retries: int = API_PROVIDER_MAX_RETRIES,
         base_delay_seconds: float = 0.5,
         max_delay_seconds: float = 4.0,
         sleeper: Callable[[float], None] = time.sleep,
@@ -172,7 +174,12 @@ class OpenAIBatchEmbedder:
         if base_delay_seconds < 0 or max_delay_seconds < 0:
             raise ValueError("Embedding retry delays must be non-negative.")
         self.model = model
-        self._client = client or OpenAI()
+        # This adapter owns retry telemetry and backoff, so SDK retries are
+        # disabled to prevent multiplicative attempts hidden inside one call.
+        self._client = client or OpenAI(
+            timeout=API_EMBEDDING_TIMEOUT_SECONDS,
+            max_retries=0,
+        )
         self._max_retries = max_retries
         self._base_delay = base_delay_seconds
         self._max_delay = max_delay_seconds

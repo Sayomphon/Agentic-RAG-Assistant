@@ -18,7 +18,6 @@ import os
 import sys
 
 from dotenv import load_dotenv
-from langgraph.graph.state import CompiledStateGraph
 from openai import (
     APIConnectionError,
     APIStatusError,
@@ -28,8 +27,13 @@ from openai import (
     RateLimitError,
 )
 
-from src.graph import build_graph
-from src.config import SEARCH_MODE
+from src.application import (
+    QueryCommand,
+    RagApplicationService,
+    build_application_service,
+)
+from src.application.service import GraphRuntime
+from src.config import SEARCH_MODE, TOP_K
 from src.security import configured_poc_identity
 
 BANNER = "=" * 60
@@ -79,7 +83,7 @@ def provider_error_message(exc: OpenAIError) -> str:
     return "The provider call failed. Retry, or re-run with AGENTIC_RAG_DEBUG=1."
 
 
-def run_query(graph: CompiledStateGraph, query: str) -> bool:
+def run_query(runtime: GraphRuntime | RagApplicationService, query: str) -> bool:
     """Run one query through the pipeline and print the staged output.
 
     Returns:
@@ -91,47 +95,52 @@ def run_query(graph: CompiledStateGraph, query: str) -> bool:
     print(f"    {query}")
     print(DIVIDER)
 
-    initial_state: dict[str, object] = {
-        "query": query,
-        "snippets": [],
-        "report": "",
-    }
+    identity = None
     if SEARCH_MODE == "enterprise":
-        initial_state["search_mode"] = SEARCH_MODE
         identity = configured_poc_identity()
-        if identity is not None:
-            initial_state["identity"] = identity
+    service = (
+        runtime
+        if isinstance(runtime, RagApplicationService)
+        else RagApplicationService(runtime)
+    )
     try:
-        result = graph.invoke(initial_state)
+        result = service.query(
+            QueryCommand(
+                query=query,
+                mode=SEARCH_MODE,
+                top_k=TOP_K,
+                identity=identity,
+            )
+        )
     except OpenAIError as exc:
         if os.getenv("AGENTIC_RAG_DEBUG"):
             raise
         print(f"ERROR: {provider_error_message(exc)}", file=sys.stderr)
         print(BANNER)
         return False
-    route = result.get("route", "kb_query")
+    route = result.route
 
     print(f"[2] ROUTE  (Router Agent) -> {route}")
     if route == "direct":
         print("    (small talk / meta question — knowledge base skipped)")
         print(DIVIDER)
         print("[3] FINAL ANSWER  (Direct Responder)")
-        for line in result["report"].splitlines():
+        for line in result.answer.splitlines():
             print(f"    {line}")
         print(BANNER)
         return True
     print(DIVIDER)
 
     print("[3] RETRIEVED SNIPPETS  (Data Retriever Agent -> tool call)")
-    attempts = result.get("search_attempts", [])
+    attempts = result.search_attempts
     if attempts:
         # Every attempt before the last returned zero snippets by
         # construction — a hit ends the retry loop immediately.
         for i, attempt in enumerate(attempts, start=1):
-            found = len(result["snippets"]) if i == len(attempts) else 0
+            found = len(result.snippets) if i == len(attempts) else 0
             print(f'    attempt {i}: "{attempt}" -> {found} result(s)')
-    if result["snippets"]:
-        for i, snippet in enumerate(result["snippets"], start=1):
+    if result.snippets:
+        for i, snippet in enumerate(result.snippets, start=1):
             title, _, body = snippet.partition("\n")
             preview = " ".join(body.split())[:SNIPPET_PREVIEW_CHARS]
             print(f"    ({i}) {title} {preview}...")
@@ -140,7 +149,7 @@ def run_query(graph: CompiledStateGraph, query: str) -> bool:
     print(DIVIDER)
 
     print("[4] FINAL ANSWER  (Report Generator Agent)")
-    for line in result["report"].splitlines():
+    for line in result.answer.splitlines():
         print(f"    {line}")
     print(BANNER)
     return True
@@ -154,13 +163,13 @@ def main() -> None:
     interactive loop alive — there the next query is the retry.
     """
     require_api_key()
-    graph = build_graph()
+    service = build_application_service()
 
     if len(sys.argv) > 1:
         query = " ".join(sys.argv[1:]).strip()
         if not query:
             sys.exit('Usage: python main.py "<your question>"')
-        sys.exit(0 if run_query(graph, query) else 1)
+        sys.exit(0 if run_query(service, query) else 1)
 
     print("Agentic RAG — interactive mode. Empty line, 'exit', or Ctrl-C to quit.")
     while True:
@@ -171,7 +180,7 @@ def main() -> None:
             break
         if query.lower() in {"", "exit", "quit"}:
             break
-        run_query(graph, query)
+        run_query(service, query)
 
 
 if __name__ == "__main__":

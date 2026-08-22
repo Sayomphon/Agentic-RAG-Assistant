@@ -78,7 +78,8 @@ class CliExitCodeTests(unittest.TestCase):
 
     def _run_cli(self, graph: Mock) -> tuple[int, str]:
         stderr = io.StringIO()
-        with patch("main.build_graph", return_value=graph), patch(
+        service = main.RagApplicationService(graph)
+        with patch("main.build_application_service", return_value=service), patch(
             "main.require_api_key"
         ), patch.object(sys, "argv", ["main.py", "probation period"]):
             with redirect_stdout(io.StringIO()), redirect_stderr(stderr):

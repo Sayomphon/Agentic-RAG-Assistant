@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+.cache
+.venv
+venv
+__pycache__
+*.pyc
+artifacts
+docs
+screenshots
+tests
+*.pdf
