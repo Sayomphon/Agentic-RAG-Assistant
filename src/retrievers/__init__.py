@@ -10,7 +10,14 @@ Implementation modules (``keyword``, ``dense``, ``hybrid``) are internal;
 touch the OpenAI client.
 """
 
-from src.retrievers.base import Chunk, Retriever, ScoredChunk, load_chunks
+from src.retrievers.base import (
+    Chunk,
+    EnterpriseScoredChunk,
+    RetrievalMetadata,
+    Retriever,
+    ScoredChunk,
+    load_chunks,
+)
 from src.retrievers.context import BuiltContext, ContextBuilder
 from src.retrievers.factory import get_retriever
 from src.retrievers.keyword import BM25Retriever, has_english_search_terms
@@ -20,6 +27,8 @@ __all__ = [
     "BuiltContext",
     "Chunk",
     "ContextBuilder",
+    "EnterpriseScoredChunk",
+    "RetrievalMetadata",
     "Retriever",
     "ScoredChunk",
     "get_retriever",

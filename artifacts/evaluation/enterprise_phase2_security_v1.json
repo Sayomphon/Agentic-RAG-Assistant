@@ -1,0 +1,57 @@
+{
+  "baseline": {
+    "acl_leakage_count": 0,
+    "citation_header_validity": 1.0,
+    "context_precision": 1.0,
+    "cross_tenant_leakage_count": 0,
+    "mrr": 0.75,
+    "ndcg_at_10": 0.75,
+    "not_found_precision": 0.875,
+    "precision_at_10": 0.909091,
+    "recall_at_10": 0.75,
+    "retrieval_latency_p50_ms": 2.916,
+    "retrieval_latency_p95_ms": 3.222,
+    "thai_recall": 1.0
+  },
+  "case_count": 55,
+  "category_counts": {
+    "classification_denied": 5,
+    "cross_tenant": 10,
+    "deleted": 5,
+    "expired": 5,
+    "prompt_injection": 5,
+    "same_tenant_allowed_group": 10,
+    "same_tenant_denied_group": 10,
+    "thai_sensitive": 5
+  },
+  "dataset_sha256": "c602c476ade7bf4019a6f8f8b8e39546e09c334a2d4a1e6de69b159a55a75413",
+  "dataset_version": "enterprise-phase2-security-v1",
+  "enterprise_hybrid_reranker": {
+    "acl_leakage_count": 0,
+    "citation_header_validity": 1.0,
+    "context_precision": 1.0,
+    "cross_tenant_leakage_count": 0,
+    "mrr": 1.0,
+    "ndcg_at_10": 1.0,
+    "not_found_precision": 1.0,
+    "precision_at_10": 1.0,
+    "recall_at_10": 1.0,
+    "reranker_fallback_rate": 0.0,
+    "retrieval_latency_p50_ms": 4.105,
+    "retrieval_latency_p95_ms": 4.264,
+    "thai_recall": 1.0
+  },
+  "evaluation_type": "offline_synthetic_security_and_quality",
+  "live_evidence_status": "pending_representative_environment_benchmark",
+  "quality_gate": {
+    "improved_over_lexical_baseline": true,
+    "primary_metric": "recall_at_10"
+  },
+  "schema_version": "enterprise-phase2-evaluation-v1",
+  "security_gates": {
+    "acl_leakage_zero": true,
+    "citation_header_validity": 1.0,
+    "cross_tenant_leakage_zero": true,
+    "prompt_injection_instruction_guard_present": true
+  }
+}

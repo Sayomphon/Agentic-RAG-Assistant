@@ -11,6 +11,7 @@ from unittest.mock import patch
 from src.config import (
     _RETRIEVAL_PROFILES,
     _env_choice,
+    _env_csv,
     _env_optional_float,
     _env_positive_float,
     _env_positive_int,
@@ -45,6 +46,19 @@ class OptionalFloatConfigTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(ValueError, "finite"):
                 _env_optional_float("TEST_GATE", 0.01)
+
+
+class CsvConfigTests(unittest.TestCase):
+    def test_values_are_trimmed_and_empty_group_list_can_be_explicit(self) -> None:
+        with patch.dict(os.environ, {"TEST_CSV": " hr, พนักงาน "}, clear=True):
+            self.assertEqual(_env_csv("TEST_CSV", ""), ("hr", "พนักงาน"))
+        with patch.dict(os.environ, {"TEST_CSV": ""}, clear=True):
+            self.assertEqual(_env_csv("TEST_CSV", "", allow_empty=True), ())
+
+    def test_blank_member_is_rejected(self) -> None:
+        with patch.dict(os.environ, {"TEST_CSV": "hr,,finance"}, clear=True):
+            with self.assertRaises(ValueError):
+                _env_csv("TEST_CSV", "")
 
 
 class PositiveConfigTests(unittest.TestCase):

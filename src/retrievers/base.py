@@ -42,6 +42,24 @@ class Chunk:
 
 
 @dataclass(frozen=True)
+class RetrievalMetadata:
+    """Optional enterprise provenance that never enters snippet text."""
+
+    chunk_id: str
+    document_id: str
+    document_version: str
+    source_uri: str
+    retrieval_sources: tuple[str, ...] = ()
+    bm25_rank: int | None = None
+    dense_rank: int | None = None
+    bm25_score: float | None = None
+    dense_score: float | None = None
+    fusion_score: float | None = None
+    applied_filter: str = ""
+    config_version: str = ""
+
+
+@dataclass(frozen=True)
 class ScoredChunk:
     """A retrieval hit: the chunk plus ranking metadata.
 
@@ -79,6 +97,13 @@ class ScoredChunk:
         """Render the underlying chunk; metadata is deliberately excluded so
         the agent-facing snippet format stays identical across retrievers."""
         return self.chunk.as_snippet()
+
+
+@dataclass(frozen=True)
+class EnterpriseScoredChunk(ScoredChunk):
+    """A protected retrieval hit with additive enterprise metadata."""
+
+    metadata: RetrievalMetadata | None = None
 
 
 @runtime_checkable

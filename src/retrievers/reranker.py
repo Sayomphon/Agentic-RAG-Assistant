@@ -15,6 +15,7 @@ import logging
 import math
 import threading
 from concurrent.futures import Future, TimeoutError
+from dataclasses import replace
 from enum import Enum
 from pathlib import Path
 from typing import Callable, Iterable, Protocol, Sequence
@@ -394,10 +395,9 @@ class LocalCrossEncoderReranker:
             key=lambda item: (-item[1][1], item[0]),
         )
         return [
-            ScoredChunk(
-                chunk=hit.chunk,
+            replace(
+                hit,
                 score=score,
-                source=hit.source,
                 retrieval_score=hit.score,
                 reranker_score=score,
             )

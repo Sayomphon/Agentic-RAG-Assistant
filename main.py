@@ -29,6 +29,8 @@ from openai import (
 )
 
 from src.graph import build_graph
+from src.config import SEARCH_MODE
+from src.security import configured_poc_identity
 
 BANNER = "=" * 60
 DIVIDER = "-" * 60
@@ -89,8 +91,18 @@ def run_query(graph: CompiledStateGraph, query: str) -> bool:
     print(f"    {query}")
     print(DIVIDER)
 
+    initial_state: dict[str, object] = {
+        "query": query,
+        "snippets": [],
+        "report": "",
+    }
+    if SEARCH_MODE == "enterprise":
+        initial_state["search_mode"] = SEARCH_MODE
+        identity = configured_poc_identity()
+        if identity is not None:
+            initial_state["identity"] = identity
     try:
-        result = graph.invoke({"query": query, "snippets": [], "report": ""})
+        result = graph.invoke(initial_state)
     except OpenAIError as exc:
         if os.getenv("AGENTIC_RAG_DEBUG"):
             raise
