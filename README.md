@@ -126,7 +126,7 @@ cp .env.example .env                                  # then put your OPENAI_API
 
 Runtime code defaults to the offline-safe `keyword_safe` retrieval profile.
 Copying `.env.example` explicitly activates
-`RETRIEVAL_PROFILE=track_a_balanced_v1`, whose mode is `hybrid`. Individual
+`RETRIEVAL_PROFILE=track_a_balanced_v2`, whose mode is `hybrid`. Individual
 environment variables override the named profile; a trusted per-request UI
 `search_mode`/`top_k` override has highest priority:
 
@@ -533,13 +533,20 @@ Track A closure v3 is `APPROVE` as of 2026-08-06. The approved runtime profile
 is [`track_a_balanced_v2`](src/evaluation/configs/track_a_balanced_v2.json),
 using Hybrid retrieval, `CANDIDATE_K=10`, `TOP_K=6`, a 128-token Primary
 reranker limit, bounded answer repair, and fail-closed Primary/Secondary
-policies. The checked-in `.env.example` remains on the historical v1 profile
-for backward compatibility; activate the approved profile explicitly:
+policies. The checked-in `.env.example` activates this profile for new local
+environments. Existing `.env` files keep their explicit values; activate the
+approved profile and verify that no per-setting override causes drift:
 
 ```bash
 export RETRIEVAL_PROFILE=track_a_balanced_v2
 export SEARCH_MODE=hybrid
+venv/bin/python -m src.evaluation.verify_track_a_runtime
 ```
+
+The provider-free verifier checks only allowlisted non-secret settings and the
+approved profile SHA-256. It exits non-zero when the profile ID, tuned values,
+model revisions, failure policy, or Secondary policy differs from the Track A
+closure evidence; it never edits `.env` or calls an external provider.
 
 R3 v5 evaluated all 40 frozen cases. The A5 pipeline reached 90.0% Recall@6,
 0.900 MRR, 80.0% not-found discipline, and 70.0% Thai recall. Final answers

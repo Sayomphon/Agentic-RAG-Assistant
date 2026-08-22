@@ -121,7 +121,7 @@ class RetrievalProfileConfigTests(unittest.TestCase):
         self.assertEqual(profile.search_mode, "keyword")
         self.assertEqual(profile.reranker_failure_policy, "fail_closed")
 
-    def test_official_track_a_profile_is_authoritative(self) -> None:
+    def test_historical_v1_profile_remains_reproducible(self) -> None:
         profile = _RETRIEVAL_PROFILES["track_a_balanced_v1"]
 
         self.assertEqual(profile.search_mode, "hybrid")
@@ -136,7 +136,7 @@ class RetrievalProfileConfigTests(unittest.TestCase):
         self.assertEqual(profile.reranker_failure_policy, "fail_closed")
         self.assertEqual(profile.secondary_policy, "all_supported")
 
-    def test_m1_candidate_profile_is_versioned_and_bounded(self) -> None:
+    def test_approved_v2_profile_is_authoritative_and_bounded(self) -> None:
         profile = _RETRIEVAL_PROFILES["track_a_balanced_v2"]
 
         self.assertEqual(profile.candidate_k, 10)
@@ -149,7 +149,7 @@ class RetrievalProfileConfigTests(unittest.TestCase):
             "emergency_low_risk_only",
         )
 
-    def test_m1_candidate_document_matches_runtime_profile(self) -> None:
+    def test_approved_v2_document_matches_runtime_profile(self) -> None:
         project_root = Path(__file__).resolve().parents[1]
         payload = json.loads(
             (
@@ -231,14 +231,14 @@ class RetrievalProfileConfigTests(unittest.TestCase):
         )
         readme = (project_root / "README.md").read_text(encoding="utf-8")
 
-        self.assertIn("RETRIEVAL_PROFILE=track_a_balanced_v1", env_example)
+        self.assertIn("RETRIEVAL_PROFILE=track_a_balanced_v2", env_example)
         self.assertIn("RERANKER_FAILURE_POLICY=fail_closed", env_example)
         self.assertIn(
             "RERANKER_FALLBACK_MODEL_REVISION="
             "2cfc18c9415c912f9d8155881c133215df768a70",
             env_example,
         )
-        self.assertIn("`track_a_balanced_v1` profile", readme)
+        self.assertIn("RETRIEVAL_PROFILE=track_a_balanced_v2", readme)
         self.assertIn("explicit env var > named profile", readme)
 
 
