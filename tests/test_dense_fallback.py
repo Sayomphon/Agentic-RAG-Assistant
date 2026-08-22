@@ -36,14 +36,16 @@ class DenseFailureBoundaryTests(unittest.TestCase):
 
     @patch("src.retrievers.dense.OpenAI", side_effect=OpenAIError("Missing credentials."))
     def test_client_construction_failure_is_translated(self, _mock_openai: Mock) -> None:
-        with self.assertRaises(EmbeddingIndexError):
+        with self.assertRaises(EmbeddingIndexError) as caught:
             OpenAIEmbeddingRetriever(_CHUNKS, cache_dir="/nonexistent-cache")
+        self.assertNotIn("Missing credentials", str(caught.exception))
 
     @patch("src.retrievers.dense.OpenAI")
     def test_index_build_failure_is_translated(self, mock_openai: Mock) -> None:
         mock_openai.return_value.embeddings.create.side_effect = OpenAIError("API down")
-        with self.assertRaises(EmbeddingIndexError):
+        with self.assertRaises(EmbeddingIndexError) as caught:
             OpenAIEmbeddingRetriever(_CHUNKS, cache_dir="/nonexistent-cache")
+        self.assertNotIn("API down", str(caught.exception))
 
     def test_query_failure_is_counted_before_degradation(self) -> None:
         retriever = object.__new__(OpenAIEmbeddingRetriever)
@@ -51,8 +53,10 @@ class DenseFailureBoundaryTests(unittest.TestCase):
         retriever._fallback = None
         retriever._embed_query = Mock(side_effect=OpenAIError("API down"))
 
-        self.assertEqual(retriever.search("remote work", top_k=1), [])
+        with self.assertLogs("src.retrievers.dense", level="WARNING") as logs:
+            self.assertEqual(retriever.search("remote work", top_k=1), [])
         self.assertEqual(retriever.query_failure_count, 1)
+        self.assertNotIn("API down", "\n".join(logs.output))
 
     def test_cache_readiness_returns_a_json_safe_python_bool(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

@@ -14,6 +14,7 @@ from qdrant_client import QdrantClient, models
 
 from src.ingestion.embedder import EmbeddingError, OpenAIBatchEmbedder
 from src.retrievers.base import Chunk, Retriever, ScoredChunk
+from src.retrievers.qdrant_retry import call_qdrant_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -60,11 +61,13 @@ class QdrantRetriever:
         self._now = now or (lambda: datetime.now(timezone.utc))
 
         try:
-            if not client.collection_exists(collection_name):
+            if not call_qdrant_with_retry(
+                lambda: client.collection_exists(collection_name)
+            ):
                 raise QdrantRetrieverError(
                     f"Qdrant collection '{collection_name}' does not exist; run ingestion first."
                 )
-            info = client.get_collection(collection_name)
+            info = call_qdrant_with_retry(lambda: client.get_collection(collection_name))
             vectors = info.config.params.vectors
             if isinstance(vectors, dict) or vectors is None:
                 raise QdrantRetrieverError(
@@ -120,14 +123,16 @@ class QdrantRetriever:
             ):
                 raise QdrantRetrieverError("Query embedding dimension is invalid.")
             search_started = time.perf_counter()
-            response = self._client.query_points(
-                collection_name=self._collection_name,
-                query=vector,
-                query_filter=self._active_filter(self._now()),
-                with_payload=True,
-                with_vectors=False,
-                score_threshold=self._min_score,
-                limit=top_k,
+            response = call_qdrant_with_retry(
+                lambda: self._client.query_points(
+                    collection_name=self._collection_name,
+                    query=vector,
+                    query_filter=self._active_filter(self._now()),
+                    with_payload=True,
+                    with_vectors=False,
+                    score_threshold=self._min_score,
+                    limit=top_k,
+                )
             )
             self._last_vector_search_ms = round(
                 (time.perf_counter() - search_started) * 1000,

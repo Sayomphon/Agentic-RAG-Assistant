@@ -9,9 +9,11 @@ and retries, up to `MAX_SEARCH_ATTEMPTS`; a **Report Generator** synthesizes a
 grounded answer from the retrieved snippets only, falling back to a
 deterministic not-found sentence when nothing clears the relevance gates.
 Retrieval runs in **keyword** (BM25), **semantic** (local NumPy embeddings),
-**hybrid** (local rank fusion), or the opt-in **qdrant** dense mode — behind one `Retriever`
+**hybrid** (local rank fusion), opt-in **qdrant** dense mode, or protected
+**enterprise** mode — behind one `Retriever`
 protocol, so the agents, tool, and graph never change when the strategy does.
-A CLI and a Streamlit UI drive the *same* compiled graph.
+A CLI, Streamlit UI, and versioned FastAPI service use the same application
+service and compiled graph.
 
 ## Architecture
 
@@ -19,7 +21,9 @@ A CLI and a Streamlit UI drive the *same* compiled graph.
 flowchart TB
     CLI["main.py — CLI<br/>staged text output"]
     UI["app.py — Streamlit UI<br/>live mode switch, per-stage telemetry"]
-    CLI & UI -->|"build_graph()"| BG
+    API["FastAPI — /v1<br/>trusted identity + runtime controls"]
+    CLI & UI & API --> APP["shared RAG application service"]
+    APP -->|"build_graph()"| BG
 
     subgraph BG["LangGraph pipeline — shared core, both entry points call it"]
       direction TB
@@ -72,6 +76,8 @@ rewrite can never be silently overridden back to the original wording.
 ```
 ├── main.py                   # CLI entry point: staged output per query
 ├── app.py                    # Streamlit UI (presentation layer only)
+├── Dockerfile                # non-root FastAPI runtime image
+├── docker-compose.yml        # localhost API + unprivileged Qdrant
 ├── .streamlit/config.toml    # UI theme tokens (colours, radius, fonts)
 ├── knowledge_base.txt        # the knowledge base: 54 handbook sections
 ├── requirements.txt          # pinned dependencies
@@ -81,6 +87,8 @@ rewrite can never be silently overridden back to the original wording.
 ├── docs/plans/track-a/       # historical Track A execution plans
 └── src/
     ├── config.py             # every tunable, each overridable via env var
+    ├── application/          # shared command/result/service boundary
+    ├── api/                  # FastAPI, trust boundary, jobs and runtime controls
     ├── graph.py              # PipelineState + StateGraph wiring
     ├── tools/retrieval.py    # search_knowledge_base tool + search_scored
     ├── retrievers/
@@ -141,6 +149,19 @@ per query:
 ```bash
 streamlit run app.py              # http://localhost:8501
 ```
+
+**Versioned API** — protected `enterprise` mode is allowlisted by default:
+
+```bash
+venv/bin/uvicorn src.api.app:create_app --factory \
+  --host 127.0.0.1 --port 8000 --no-server-header
+```
+
+The API needs the server-side development identity fixture shown in the Phase 2
+section. `GET /health/live` is provider-free; `GET /health/ready` checks the
+credential, protected identity, and default retrieval runtime without sending a
+model prompt. OpenAPI is available at `http://127.0.0.1:8000/docs` only in the
+development environment.
 
 **Retrieval-only checks** (no LLM; keyword mode needs no API key):
 
@@ -247,9 +268,10 @@ venv/bin/python main.py "What is the remote work policy?"
 ```
 
 These environment values are a trusted lab fixture, not authentication. Never
-use one shared static identity in a multi-user deployment. Phase 3 must inject
-request identity at the API boundary and Phase 5 must validate and map OIDC
-claims before constructing `IdentityContext`.
+use one shared static identity in a multi-user deployment. Phase 3 injects this
+fixture through a server-side dependency and rejects identity fields in request
+JSON. Phase 5 must validate and map OIDC claims before constructing
+`IdentityContext` for staging or production.
 
 The Phase 2 lexical path uses paginated, authorization-filtered Qdrant payloads
 to build a request-local BM25 pool. This is safe and simple for the current
@@ -279,6 +301,74 @@ drops evidence fails CI-style; the **comparative benchmark** (`run_eval.py`,
 a separate 15-query set with per-category metrics) measures all three modes
 side by side to justify mode selection. One guards against going backwards;
 the other measures which direction is forward.
+
+## Enterprise Track — Phase 3 API & Production Runtime
+
+Phase 3 adds a FastAPI application factory and a shared application-service
+boundary used by API, CLI, and Streamlit. The API contract exposes:
+
+```text
+POST /v1/query
+POST /v1/ingestion/jobs
+GET  /v1/ingestion/jobs/{job_id}
+GET  /health/live
+GET  /health/ready
+GET  /metrics
+```
+
+Query bodies are strict (`extra=forbid`): clients may send a query,
+conversation correlation ID, allowlisted retrieval mode, and bounded `top_k`.
+They cannot submit identity, tenant, ACL, classification, or transfer approval.
+In protected mode those values come only from the trusted dependency. Every
+response carries a server-generated request ID and a validated/generated trace
+ID; errors use a stable content-free envelope and never include stack traces,
+prompts, snippets, credentials, or raw provider responses.
+
+Runtime controls include separate component/provider timeouts, bounded
+transient retries, an overall request timeout, bounded worker concurrency,
+per-call completion tokens, per-principal in-memory rate limiting, a
+tenant-budget hook, and a provider circuit breaker. Existing retrieval
+degradation remains authoritative:
+unprotected semantic/Qdrant modes may fall back to BM25, while `enterprise`
+continues to fail closed and can fall back only from reranking to already
+authorized fusion order.
+
+The ingestion endpoint accepts only a relative `.txt` file/directory beneath
+`API_INGESTION_SOURCE_ROOT`. Jobs run in a bounded executor and persist atomic
+owner-readable sanitized state under `API_INGESTION_JOB_DIR`. Tenant and
+submitter come from trusted identity. `API_ALLOW_CORPUS_EMBEDDINGS` is a
+server-side deployment decision; request JSON cannot enable external corpus
+transfer. Submission defaults to `dry_run=true`.
+
+Example:
+
+```bash
+curl --fail-with-body http://127.0.0.1:8000/v1/query \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"What is the remote work policy?","retrieval":{"mode":"enterprise","top_k":6}}'
+
+curl --fail-with-body http://127.0.0.1:8000/v1/ingestion/jobs \
+  -H 'Content-Type: application/json' \
+  -d '{"source":"knowledge_base.txt","dry_run":true}'
+```
+
+Containerized local runtime:
+
+```bash
+docker compose up --build api
+curl --fail http://127.0.0.1:8000/health/live
+```
+
+The image runs as UID/GID `10001`, uses a read-only root filesystem, drops all
+Linux capabilities, mounts only the API cache as writable storage, contains no
+`.env`, and binds the host port to localhost. This is a single-replica Phase 3
+runtime: rate/circuit/job state is process-local, and Phase 2 authorized lexical
+retrieval remains O(N authorized chunks). Before horizontal scale or real
+enterprise deployment, use a shared limiter/job backend and sparse index, then
+complete Phase 4 observability and Phase 5 OIDC/hardening.
+
+Implementation, verification gates, rollback, and known limits are recorded in
+[`PHASE_3_API_PRODUCTION_RUNTIME_PLAN.md`](docs/plans/enterprise/PHASE_3_API_PRODUCTION_RUNTIME_PLAN.md).
 
 ### Track A — Step 2 quality path
 

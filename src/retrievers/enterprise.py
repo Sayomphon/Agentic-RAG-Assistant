@@ -21,6 +21,7 @@ from src.retrievers.qdrant_payload import (
     EnterprisePayloadError,
     authorized_payload_to_hit,
 )
+from src.retrievers.qdrant_retry import call_qdrant_with_retry
 from src.retrievers.reranker import Reranker
 from src.security import RetrievalRequest
 from src.security.qdrant_filter import build_authorization_filter
@@ -143,11 +144,13 @@ class EnterpriseHybridRetriever:
         self._reranker_fallback_count = 0
 
         try:
-            if not client.collection_exists(collection_name):
+            if not call_qdrant_with_retry(
+                lambda: client.collection_exists(collection_name)
+            ):
                 raise QdrantRetrieverError(
                     f"Qdrant collection '{collection_name}' does not exist; run ingestion first."
                 )
-            info = client.get_collection(collection_name)
+            info = call_qdrant_with_retry(lambda: client.get_collection(collection_name))
             vectors = info.config.params.vectors
             if isinstance(vectors, dict) or vectors is None:
                 raise QdrantRetrieverError(
@@ -274,13 +277,15 @@ class EnterpriseHybridRetriever:
                 raise EnterpriseRetrievalError(
                     "Authorized lexical corpus exceeds the configured bound."
                 )
-            page, next_offset = self._client.scroll(
-                collection_name=self._collection_name,
-                scroll_filter=query_filter,
-                limit=min(self._lexical_page_size, remaining),
-                offset=offset,
-                with_payload=True,
-                with_vectors=False,
+            page, next_offset = call_qdrant_with_retry(
+                lambda: self._client.scroll(
+                    collection_name=self._collection_name,
+                    scroll_filter=query_filter,
+                    limit=min(self._lexical_page_size, remaining),
+                    offset=offset,
+                    with_payload=True,
+                    with_vectors=False,
+                )
             )
             records.extend(
                 authorized_payload_to_hit(
@@ -354,14 +359,16 @@ class EnterpriseHybridRetriever:
             raise EnterpriseRetrievalError("Query embedding dimension is invalid.")
 
         search_started = time.perf_counter()
-        response = self._client.query_points(
-            collection_name=self._collection_name,
-            query=vector,
-            query_filter=query_filter,
-            with_payload=True,
-            with_vectors=False,
-            score_threshold=self._min_dense_score,
-            limit=self._dense_candidate_k,
+        response = call_qdrant_with_retry(
+            lambda: self._client.query_points(
+                collection_name=self._collection_name,
+                query=vector,
+                query_filter=query_filter,
+                with_payload=True,
+                with_vectors=False,
+                score_threshold=self._min_dense_score,
+                limit=self._dense_candidate_k,
+            )
         )
         self._request_state.vector_ms = round(
             (time.perf_counter() - search_started) * 1000,

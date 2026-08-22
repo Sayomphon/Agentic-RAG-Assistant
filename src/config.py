@@ -17,6 +17,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def openai_credential_configured() -> bool:
+    """Return whether a non-blank OpenAI credential is configured."""
+    return bool(os.getenv("OPENAI_API_KEY", "").strip())
+
+
 def _env_bool(name: str, default: bool) -> bool:
     """Read one strict boolean setting and fail fast on ambiguous values."""
     raw = os.getenv(name, str(default)).strip().lower()
@@ -79,6 +84,14 @@ def _env_positive_float(name: str, default: float) -> float:
     value = float(os.getenv(name, str(default)))
     if not math.isfinite(value) or value <= 0:
         raise ValueError(f"{name} must be a positive finite number; received {value!r}.")
+    return value
+
+
+def _env_non_negative_int(name: str, default: int) -> int:
+    """Read an integer setting that may be zero but never negative."""
+    value = int(os.getenv(name, str(default)))
+    if value < 0:
+        raise ValueError(f"{name} must not be negative; received {value!r}.")
     return value
 
 
@@ -242,6 +255,19 @@ QDRANT_URL: str = os.getenv("QDRANT_URL", "http://localhost:6333")
 QDRANT_API_KEY: str | None = os.getenv("QDRANT_API_KEY") or None
 QDRANT_COLLECTION: str = os.getenv("QDRANT_COLLECTION", "enterprise_kb_v1")
 QDRANT_TIMEOUT_SECONDS: float = _env_positive_float("QDRANT_TIMEOUT_SECONDS", 5.0)
+QDRANT_MAX_RETRIES: int = _env_non_negative_int("QDRANT_MAX_RETRIES", 2)
+QDRANT_RETRY_BASE_SECONDS: float = _env_positive_float(
+    "QDRANT_RETRY_BASE_SECONDS",
+    0.1,
+)
+QDRANT_RETRY_MAX_SECONDS: float = _env_positive_float(
+    "QDRANT_RETRY_MAX_SECONDS",
+    1.0,
+)
+if QDRANT_RETRY_MAX_SECONDS < QDRANT_RETRY_BASE_SECONDS:
+    raise ValueError(
+        "QDRANT_RETRY_MAX_SECONDS must be at least QDRANT_RETRY_BASE_SECONDS."
+    )
 QDRANT_MIN_SCORE: float = float(os.getenv("QDRANT_MIN_SCORE", str(MIN_COSINE)))
 DEFAULT_TENANT_ID: str = os.getenv("DEFAULT_TENANT_ID", "siam-innovate").strip()
 if not DEFAULT_TENANT_ID:
@@ -413,4 +439,161 @@ CONTEXT_DUPLICATE_THRESHOLD: float = float(
 )
 CONTEXT_MIN_BODY_CHARS: int = int(
     os.getenv("CONTEXT_MIN_BODY_CHARS", "80")
+)
+
+# Enterprise Phase 3 — HTTP trust boundary and production-style runtime.
+# The API is protected-mode-only by default. Enabling a legacy mode is an
+# explicit local compatibility choice and must not be used as an ACL bypass.
+API_ENVIRONMENT: str = _env_choice(
+    "API_ENVIRONMENT",
+    "development",
+    frozenset({"development", "staging", "production"}),
+)
+API_HOST: str = os.getenv("API_HOST", "127.0.0.1").strip()
+if not API_HOST:
+    raise ValueError("API_HOST must not be blank.")
+API_PORT: int = _env_positive_int("API_PORT", 8000)
+API_DEFAULT_SEARCH_MODE: str = _env_choice(
+    "API_DEFAULT_SEARCH_MODE",
+    "enterprise",
+    frozenset(
+        {
+            "keyword",
+            "semantic",
+            "semantic_local",
+            "hybrid",
+            "hybrid_local",
+            "qdrant",
+            "enterprise",
+        }
+    ),
+)
+API_ALLOWED_SEARCH_MODES: tuple[str, ...] = _env_csv(
+    "API_ALLOWED_SEARCH_MODES",
+    "enterprise",
+)
+_API_KNOWN_SEARCH_MODES = frozenset(
+    {
+        "keyword",
+        "semantic",
+        "semantic_local",
+        "hybrid",
+        "hybrid_local",
+        "qdrant",
+        "enterprise",
+    }
+)
+if (
+    any(mode not in _API_KNOWN_SEARCH_MODES for mode in API_ALLOWED_SEARCH_MODES)
+    or len(set(API_ALLOWED_SEARCH_MODES)) != len(API_ALLOWED_SEARCH_MODES)
+):
+    raise ValueError(
+        "API_ALLOWED_SEARCH_MODES must contain unique supported retrieval modes."
+    )
+if API_DEFAULT_SEARCH_MODE not in API_ALLOWED_SEARCH_MODES:
+    raise ValueError(
+        "API_DEFAULT_SEARCH_MODE must be present in API_ALLOWED_SEARCH_MODES."
+    )
+API_IDENTITY_MODE: str = _env_choice(
+    "API_IDENTITY_MODE",
+    "development_fixture" if API_ENVIRONMENT == "development" else "disabled",
+    frozenset({"development_fixture", "disabled"}),
+)
+if API_IDENTITY_MODE == "development_fixture" and API_ENVIRONMENT != "development":
+    raise ValueError(
+        "API_IDENTITY_MODE=development_fixture is allowed only in development."
+    )
+API_MAX_QUERY_CHARS: int = _env_positive_int("API_MAX_QUERY_CHARS", 4_000)
+API_MAX_CONVERSATION_ID_CHARS: int = _env_positive_int(
+    "API_MAX_CONVERSATION_ID_CHARS",
+    128,
+)
+API_MAX_TOP_K: int = _env_positive_int("API_MAX_TOP_K", ENTERPRISE_MAX_TOP_K)
+if API_MAX_TOP_K > ENTERPRISE_MAX_TOP_K and "enterprise" in API_ALLOWED_SEARCH_MODES:
+    raise ValueError(
+        "API_MAX_TOP_K must not exceed ENTERPRISE_MAX_TOP_K when enterprise mode is allowed."
+    )
+API_PROVIDER_MAX_RETRIES: int = _env_non_negative_int(
+    "API_PROVIDER_MAX_RETRIES",
+    2,
+)
+API_MAX_OUTPUT_TOKENS: int = _env_positive_int(
+    "API_MAX_OUTPUT_TOKENS",
+    2_048,
+)
+API_ROUTER_TIMEOUT_SECONDS: float = _env_positive_float(
+    "API_ROUTER_TIMEOUT_SECONDS",
+    15.0,
+)
+API_RETRIEVAL_LLM_TIMEOUT_SECONDS: float = _env_positive_float(
+    "API_RETRIEVAL_LLM_TIMEOUT_SECONDS",
+    15.0,
+)
+API_EMBEDDING_TIMEOUT_SECONDS: float = _env_positive_float(
+    "API_EMBEDDING_TIMEOUT_SECONDS",
+    15.0,
+)
+API_GENERATION_TIMEOUT_SECONDS: float = _env_positive_float(
+    "API_GENERATION_TIMEOUT_SECONDS",
+    30.0,
+)
+API_OVERALL_REQUEST_TIMEOUT_SECONDS: float = _env_positive_float(
+    "API_OVERALL_REQUEST_TIMEOUT_SECONDS",
+    60.0,
+)
+API_MAX_CONCURRENT_QUERIES: int = _env_positive_int(
+    "API_MAX_CONCURRENT_QUERIES",
+    8,
+)
+API_RATE_LIMIT_REQUESTS: int = _env_positive_int(
+    "API_RATE_LIMIT_REQUESTS",
+    30,
+)
+API_RATE_LIMIT_WINDOW_SECONDS: float = _env_positive_float(
+    "API_RATE_LIMIT_WINDOW_SECONDS",
+    60.0,
+)
+API_RATE_LIMIT_MAX_PRINCIPALS: int = _env_positive_int(
+    "API_RATE_LIMIT_MAX_PRINCIPALS",
+    10_000,
+)
+API_CIRCUIT_FAILURE_THRESHOLD: int = _env_positive_int(
+    "API_CIRCUIT_FAILURE_THRESHOLD",
+    5,
+)
+API_CIRCUIT_RECOVERY_SECONDS: float = _env_positive_float(
+    "API_CIRCUIT_RECOVERY_SECONDS",
+    30.0,
+)
+API_INGESTION_SOURCE_ROOT: str = os.getenv(
+    "API_INGESTION_SOURCE_ROOT",
+    ".",
+).strip()
+if not API_INGESTION_SOURCE_ROOT:
+    raise ValueError("API_INGESTION_SOURCE_ROOT must not be blank.")
+API_INGESTION_JOB_DIR: str = os.getenv(
+    "API_INGESTION_JOB_DIR",
+    ".cache/api/ingestion_jobs",
+).strip()
+if not API_INGESTION_JOB_DIR:
+    raise ValueError("API_INGESTION_JOB_DIR must not be blank.")
+API_INGESTION_WORKERS: int = _env_positive_int("API_INGESTION_WORKERS", 1)
+API_INGESTION_MAX_PENDING_JOBS: int = _env_positive_int(
+    "API_INGESTION_MAX_PENDING_JOBS",
+    100,
+)
+API_ALLOW_CORPUS_EMBEDDINGS: bool = _env_bool(
+    "API_ALLOW_CORPUS_EMBEDDINGS",
+    False,
+)
+API_INGESTION_CLASSIFICATION: str = os.getenv(
+    "API_INGESTION_CLASSIFICATION",
+    "internal",
+).strip()
+if not API_INGESTION_CLASSIFICATION:
+    raise ValueError("API_INGESTION_CLASSIFICATION must not be blank.")
+API_INGESTION_ACL_GROUPS: tuple[str, ...] = _env_csv(
+    "API_INGESTION_ACL_GROUPS",
+    "employee",
+    allow_empty=True,
 )

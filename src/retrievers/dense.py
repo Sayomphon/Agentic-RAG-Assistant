@@ -25,7 +25,13 @@ from pathlib import Path
 import numpy as np
 from openai import OpenAI, OpenAIError
 
-from src.config import EMBEDDING_CACHE_DIR, EMBEDDING_MODEL, MIN_COSINE
+from src.config import (
+    API_EMBEDDING_TIMEOUT_SECONDS,
+    API_PROVIDER_MAX_RETRIES,
+    EMBEDDING_CACHE_DIR,
+    EMBEDDING_MODEL,
+    MIN_COSINE,
+)
 from src.retrievers.base import Chunk, Retriever, ScoredChunk
 
 logger = logging.getLogger(__name__)
@@ -85,10 +91,13 @@ def _build_client() -> OpenAI:
     same way an index-build failure is.
     """
     try:
-        return OpenAI()
+        return OpenAI(
+            timeout=API_EMBEDDING_TIMEOUT_SECONDS,
+            max_retries=API_PROVIDER_MAX_RETRIES,
+        )
     except OpenAIError as exc:
         raise EmbeddingIndexError(
-            f"Could not initialize the embeddings client: {exc} "
+            "Could not initialize the embeddings client. "
             "Check OPENAI_API_KEY and network access, or set "
             "SEARCH_MODE=keyword."
         ) from exc
@@ -186,7 +195,7 @@ class OpenAIEmbeddingRetriever:
         except OpenAIError as exc:
             raise EmbeddingIndexError(
                 f"Could not build the embedding index with model "
-                f"'{self._model}': {exc}. Check OPENAI_API_KEY and network "
+                f"'{self._model}'. Check OPENAI_API_KEY and network "
                 "access, or set SEARCH_MODE=keyword."
             ) from exc
 
@@ -222,11 +231,10 @@ class OpenAIEmbeddingRetriever:
             return []
         try:
             query_vector = self._embed_query(query)
-        except OpenAIError as exc:
+        except OpenAIError:
             self._query_failure_count += 1
             logger.warning(
-                "Query embedding failed (%s); falling back to %s.",
-                exc,
+                "Query embedding failed; falling back to %s.",
                 type(self._fallback).__name__ if self._fallback else "no results",
             )
             return self._fallback.search(query, top_k) if self._fallback else []

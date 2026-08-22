@@ -1,4 +1,42 @@
 services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    read_only: true
+    user: "10001:10001"
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      API_ENVIRONMENT: ${API_ENVIRONMENT:-development}
+      API_IDENTITY_MODE: ${API_IDENTITY_MODE:-development_fixture}
+      API_DEFAULT_SEARCH_MODE: ${API_DEFAULT_SEARCH_MODE:-enterprise}
+      API_ALLOWED_SEARCH_MODES: ${API_ALLOWED_SEARCH_MODES:-enterprise}
+      API_INGESTION_SOURCE_ROOT: /app
+      API_INGESTION_JOB_DIR: /app/.cache/api/ingestion_jobs
+      API_ALLOW_CORPUS_EMBEDDINGS: ${API_ALLOW_CORPUS_EMBEDDINGS:-false}
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-enterprise_kb_v1}
+      ENTERPRISE_POC_USER_ID: ${ENTERPRISE_POC_USER_ID:-}
+      ENTERPRISE_POC_TENANT_ID: ${ENTERPRISE_POC_TENANT_ID:-siam-innovate}
+      ENTERPRISE_POC_ACL_GROUPS: ${ENTERPRISE_POC_ACL_GROUPS:-employee}
+      ENTERPRISE_POC_ALLOWED_CLASSIFICATIONS: ${ENTERPRISE_POC_ALLOWED_CLASSIFICATIONS:-public,internal}
+    volumes:
+      - api_cache:/app/.cache
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      qdrant:
+        condition: service_healthy
+
   qdrant:
     image: qdrant/qdrant:v1.18.3-unprivileged
     restart: unless-stopped
@@ -19,4 +57,5 @@ services:
       start_period: 10s
 
 volumes:
+  api_cache:
   qdrant_data:

@@ -1,11 +1,10 @@
 """Streamlit UI for the Agentic RAG pipeline — presentation layer only.
 
 This file renders what the core already produces; it contains no retrieval
-or generation logic. It touches exactly two ``src`` entry points:
+or generation logic. It touches one shared application entry point:
 
-    - ``build_graph()``   -> the same agentic LangGraph the CLI runs
-    - ``get_retriever()`` -> the same factory the tool layer uses, warmed
-                             per mode so switching modes stays instant
+    - ``build_application_service()`` -> the same agentic LangGraph and
+      retrieval factory used by the CLI and API
 
 Both are wrapped in ``st.cache_resource`` (the retriever keyed by mode) so
 Streamlit's rerun-everything model never rebuilds an index or recompiles
@@ -21,9 +20,8 @@ import time
 import streamlit as st
 
 from src.agents.reporter import NOT_FOUND_SENTENCE
+from src.application import QueryCommand, build_application_service
 from src.config import MODEL_NAME, SEARCH_MODE, TOP_K
-from src.graph import build_graph
-from src.retrievers import get_retriever
 from src.security import configured_poc_identity
 
 st.set_page_config(
@@ -102,15 +100,6 @@ _MODE_CAPTIONS = (
     "ACL-aware BM25 + Qdrant dense retrieval. Requires the trusted Phase 2 "
     "POC identity configuration and fails closed when unavailable.",
 )
-# Expected ScoredChunk/retriever ``source`` labels per mode, used only to
-# detect the factory's documented keyword fallback and surface it in the UI.
-_MODE_SOURCE = {
-    "keyword": "bm25",
-    "semantic": "dense",
-    "hybrid": "hybrid",
-    "enterprise": "enterprise",
-}
-
 _EXAMPLES = (
     ("Travel", "What is the policy on international travel?"),
     ("Work from home", "Can I work from home every day?"),
@@ -122,16 +111,15 @@ _EXAMPLES = (
 
 # ------------------------------------------------------- cached core hooks ---
 @st.cache_resource(show_spinner=False)
-def load_graph():
-    """Compile the agentic LangGraph once per server process."""
-    return build_graph()
+def load_service():
+    """Build the shared application service once per server process."""
+    return build_application_service()
 
 
 @st.cache_resource(show_spinner=False)
 def load_retriever(mode: str):
-    """Warm the retriever for ``mode`` once — cache key includes the mode,
-    so switching modes builds each index at most once and reuses it after."""
-    return get_retriever(mode)
+    """Warm ``mode`` through the application seam and return safe status."""
+    return load_service().prepare_retriever(mode)
 
 
 # ------------------------------------------------------------- renderers ---
@@ -300,16 +288,16 @@ def render_run(run: dict) -> None:
 # ------------------------------------------------------------ run driver ---
 def execute(query: str, mode: str, top_k: int) -> dict | None:
     """Stream one query through the graph, narrating each stage live."""
-    graph = load_graph()
+    service = load_service()
     with st.spinner(f"Preparing the {mode} index…"):
-        retriever = load_retriever(mode)
-    if mode == "enterprise" and not getattr(retriever, "available", True):
+        runtime_status = load_retriever(mode)
+    if mode == "enterprise" and not runtime_status.available:
         st.warning(
             "Enterprise retrieval infrastructure is unavailable; this mode "
             "will fail closed and return no evidence. Check Qdrant and the "
             "protected retrieval configuration."
         )
-    elif getattr(retriever, "SOURCE", "") != _MODE_SOURCE[mode]:
+    elif runtime_status.fallback == "keyword":
         st.warning(
             f"The **{mode}** index could not be built (embeddings unavailable), "
             "so retrieval fell back to **keyword / BM25** for this session. "
@@ -331,26 +319,22 @@ def execute(query: str, mode: str, top_k: int) -> dict | None:
     stage2 = None
     started = time.perf_counter()
     try:
-        initial_state: dict[str, object] = {
-            "query": query,
-            "snippets": [],
-            "report": "",
-            "search_mode": mode,
-            "top_k": top_k,
-        }
+        identity = None
         if mode == "enterprise":
             identity = configured_poc_identity()
-            if identity is not None:
-                initial_state["identity"] = identity
-        for update in graph.stream(
-            initial_state,
-            stream_mode="updates",
-        ):
+        command = QueryCommand(
+            query=query,
+            mode=mode,
+            top_k=top_k,
+            identity=identity,
+        )
+        for event in service.stream_query(command):
+            update = event.values
             # The retry loop may fire data_retriever / query_rewriter
             # several times; retrieval time accumulates across attempts.
-            if "router" in update:
+            if event.stage == "routing":
                 run["timings"]["routing"] = time.perf_counter() - started
-                run.update(update["router"] or {})
+                run.update(update)
                 started = time.perf_counter()
                 if run["route"] == "direct":
                     stage_router.update(
@@ -363,16 +347,16 @@ def execute(query: str, mode: str, top_k: int) -> dict | None:
                         state="complete",
                     )
                     stage1 = canvas.status("**Stage 1 · Data Retriever** — choosing a search query and retrieving…", state="running")
-            elif "direct_responder" in update:
+            elif event.stage == "answer" and run.get("route") == "direct":
                 run["timings"]["synthesis"] = time.perf_counter() - started
-                run.update(update["direct_responder"] or {})
-            elif "data_retriever" in update:
+                run.update(update)
+            elif event.stage == "retrieval":
                 if stage1 is None:
                     stage1 = canvas.status("**Stage 1 · Data Retriever**", state="running")
                 run["timings"]["retrieval"] = (
                     run["timings"].get("retrieval", 0) + time.perf_counter() - started
                 )
-                run.update(update["data_retriever"] or {})
+                run.update(update)
                 started = time.perf_counter()
                 attempts = run.get("search_attempts") or []
                 if run["snippets"]:
@@ -389,9 +373,9 @@ def execute(query: str, mode: str, top_k: int) -> dict | None:
                                f"{len(attempts)} found nothing, rewriting the query…"),
                         state="running",
                     )
-            elif "query_rewriter" in update:
-                run.update(update["query_rewriter"] or {})
-            elif "report_generator" in update:
+            elif event.stage == "rewrite":
+                run.update(update)
+            elif event.stage == "answer":
                 run["timings"]["synthesis"] = time.perf_counter() - started
                 attempts = run.get("search_attempts") or []
                 if not run["snippets"]:
@@ -402,7 +386,7 @@ def execute(query: str, mode: str, top_k: int) -> dict | None:
                                f"{run['timings'].get('retrieval', 0):.1f}s"),
                         state="complete",
                     )
-                run.update(update["report_generator"] or {})
+                run.update(update)
                 if stage2 is None:
                     stage2 = canvas.status("**Stage 2 · Report Generator**", state="running")
                 stage2.update(
@@ -410,11 +394,14 @@ def execute(query: str, mode: str, top_k: int) -> dict | None:
                            f"{run['timings']['synthesis']:.1f}s"),
                     state="complete",
                 )
-    except Exception as exc:  # noqa: BLE001 — surface any provider error readably
+    except Exception:  # noqa: BLE001 — presentation boundary returns sanitized copy
         for status in (stage_router, stage1, stage2):
             if status is not None:
                 status.update(state="error")
-        st.error(f"**Pipeline failed** ({type(exc).__name__}): {str(exc)[:400]}")
+        st.error(
+            "**Pipeline failed:** a required runtime service is unavailable. "
+            "Retry shortly or check the server logs."
+        )
         return None  # the trace stays up on failure — it shows which stage broke
     trace.empty()
     return run

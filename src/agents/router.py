@@ -22,6 +22,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.tools import tool
 
 from src.agents import get_llm
+from src.config import API_GENERATION_TIMEOUT_SECONDS, API_ROUTER_TIMEOUT_SECONDS
 
 if TYPE_CHECKING:
     from src.graph import PipelineState
@@ -82,7 +83,7 @@ def router_node(state: PipelineState) -> dict[str, str]:
     Returns:
         Partial state update with ``route``.
     """
-    llm_with_tool = get_llm().bind_tools(
+    llm_with_tool = get_llm(API_ROUTER_TIMEOUT_SECONDS).bind_tools(
         [choose_route],
         tool_choice="required",  # structural guardrail: output must be a route
     )
@@ -109,7 +110,7 @@ def direct_responder_node(state: PipelineState) -> dict[str, str]:
     Returns:
         Partial state update with the final ``report``.
     """
-    msg = get_llm().invoke(
+    msg = get_llm(API_GENERATION_TIMEOUT_SECONDS).invoke(
         [
             SystemMessage(content=DIRECT_RESPONDER_SYSTEM_PROMPT),
             HumanMessage(content=state["query"]),

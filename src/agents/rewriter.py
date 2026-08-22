@@ -15,6 +15,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.tools import tool
 
 from src.agents import get_llm
+from src.config import API_RETRIEVAL_LLM_TIMEOUT_SECONDS
 
 if TYPE_CHECKING:
     from src.graph import PipelineState
@@ -71,7 +72,7 @@ def rewriter_node(state: PipelineState) -> dict[str, str]:
     """
     attempts = state.get("search_attempts", [])
     tried = "\n".join(f"- {attempt}" for attempt in attempts) or "- (none)"
-    llm_with_tool = get_llm().bind_tools(
+    llm_with_tool = get_llm(API_RETRIEVAL_LLM_TIMEOUT_SECONDS).bind_tools(
         [propose_search_query],
         tool_choice="required",  # structural guardrail: output must be a query
     )

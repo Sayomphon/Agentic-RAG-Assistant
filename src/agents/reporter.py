@@ -18,6 +18,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.agents import get_llm
+from src.config import API_GENERATION_TIMEOUT_SECONDS
 from src.guardrails.answer import (
     NOT_FOUND_SENTENCE,
     AnswerDecision,
@@ -227,7 +228,7 @@ def generator_node(
         )
 
     snippets_text = "\n\n".join(state["snippets"])
-    model = get_llm() if llm is None else llm
+    model = get_llm(API_GENERATION_TIMEOUT_SECONDS) if llm is None else llm
     msg = model.invoke(  # type: ignore[union-attr]
         [
             SystemMessage(content=REPORTER_SYSTEM_PROMPT),
