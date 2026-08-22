@@ -1,7 +1,7 @@
 # Enterprise Track Phase 2 — Retrieval Quality & Access Control
 
-**Status:** implemented and offline-verified on 2026-08-22; representative
-live-model/corpus benchmark pending before production approval
+**Status:** engineering-complete and project-corpus real-model verified on
+2026-08-22; anonymized enterprise-query business acceptance pending
 **Baseline:** `main` at `ffed94e`; Phase 1 implementation commit `85e1579`;
 Track A release `track-a-v1.0.0`
 **Scope:** P2-01 through P2-11 in
@@ -362,8 +362,11 @@ All five implementation gates are complete:
 
 Verification evidence:
 
-- Full suite: 321 tests passed; 1 opt-in Qdrant server test skipped because
-  `QDRANT_INTEGRATION_URL` was not supplied.
+- Original implementation gate: 321 tests passed; 1 opt-in Qdrant server test
+  was skipped because `QDRANT_INTEGRATION_URL` was not supplied.
+- Current-HEAD re-verification: 458 tests passed with the Qdrant server test
+  enabled and no skips. The provider-free 120-case continuous evaluation also
+  passed every quality and security gate.
 - Keyword regression: 15/15 exact matches, 100% macro precision and recall.
 - Frozen Retriever contract: 9/9 tests passed.
 - Python compilation, Docker Compose validation, and `git diff --check` passed.
@@ -374,11 +377,24 @@ Verification evidence:
 - Aggregate evidence is published in
   `artifacts/evaluation/enterprise_phase2_security_v1.{json,md}` and is checked
   against the dataset hash plus recomputed non-latency gates in tests.
+- The server-backed real-model runner verifies the protected path against the
+  frozen 40-case Thai/English dataset and exact 54-chunk Qdrant corpus. It uses
+  real `text-embedding-3-small` query vectors and the pinned Primary reranker;
+  corpus vectors stay in the exact local cache.
+- A controlled failed run showed that inheriting the Phase 1 dense-only
+  `QDRANT_MIN_SCORE=0.38` reduced direct Thai recall to 0.10. The additive
+  `ENTERPRISE_DENSE_MIN_SCORE=0.20` restores the measured Hybrid boundary while
+  leaving Phase 1 unchanged.
+- Project-corpus results: Recall@6 0.639 → 0.900, MRR 0.650 → 0.900,
+  not-found discipline 0.300 → 0.800, English/mixed recall 1.000, Thai recall
+  0.700, citation validity 1.000, query failures 0, and reranker fallback 0.
+  Versioned aggregate evidence is published in
+  `artifacts/evaluation/enterprise_phase2_project_corpus_v1.{json,md}`.
 - Frozen Track A release and Enterprise Phase 0/1 evidence were not modified.
 
-The remaining item is deliberately not represented as completed evidence:
-quality and p50/p95 must be remeasured on a representative enterprise corpus,
-real anonymized Thai/English queries, the pinned embedding model, and the
-primary/secondary local rerankers. The synthetic latency in the current report
-is valid only for deterministic pipeline regression and must not be used for
-production sizing or business acceptance.
+The remaining item is deliberately not represented as completed business
+evidence: quality and p50/p95 must be remeasured on a representative enterprise
+corpus and real anonymized Thai/English query distribution with owner-approved
+thresholds. The project-corpus run closes the engineering gate but is one warm,
+sequential Darwin arm64 measurement; it is not a production SLO, concurrent
+capacity result, or rollout approval.

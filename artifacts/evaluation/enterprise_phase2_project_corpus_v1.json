@@ -1,0 +1,119 @@
+{
+  "authorized_lexical_baseline": {
+    "citation_header_validity": 1.0,
+    "false_positive_rate": 0.7,
+    "hit_rate_at_k": 0.6666666666666666,
+    "latency_avg_ms": 21.735922950574604,
+    "latency_p50_ms": 9.090604000448366,
+    "latency_p95_ms": 20.062729801065807,
+    "mrr": 0.65,
+    "not_found_discipline": 0.30000000000000004,
+    "recall_at_k": 0.638888888888889
+  },
+  "business_acceptance_status": "pending_anonymized_representative_enterprise_queries",
+  "collection": {
+    "authorized_active_chunks": 54,
+    "collection_id_sha256": "8ccb3bd1860c02e7b9c952ad1749567846951be5064c9c34d8da7c957298f543",
+    "vector_size": 1536
+  },
+  "component_latency": {
+    "end_to_end": {
+      "p50_ms": 1253.046,
+      "p95_ms": 1307.11
+    },
+    "lexical": {
+      "p50_ms": 13.279,
+      "p95_ms": 27.239
+    },
+    "query_embedding": {
+      "p50_ms": 240.16,
+      "p95_ms": 319.424
+    },
+    "reranker": {
+      "p50_ms": 982.236,
+      "p95_ms": 1041.608
+    },
+    "vector_search": {
+      "p50_ms": 8.746,
+      "p95_ms": 12.286
+    }
+  },
+  "corpus": {
+    "manifest_hash": "sha256:508346175894f5b364cd0edf46e973675167753c2afd3f5f69c0108a0e4545dc",
+    "section_count": 54,
+    "sha256": "e09382f19b18ef2a52e1e93826e81852ee649d4bb5ddccb74a1865b8b60fe5c4"
+  },
+  "data_boundary": {
+    "corpus_embedding_api_calls": 0,
+    "document_bodies_stored": false,
+    "identity_claims_stored": false,
+    "knowledge_snippets_sent_external": false,
+    "query_embedding_api_calls": 40,
+    "query_embedding_tokens": 801,
+    "raw_queries_stored": false
+  },
+  "dataset": {
+    "case_count": 40,
+    "sha256": "3f80666e6dfd77b7a668eb82c3a5dc6f79a8eed12a97988fc499bdccaf55ff3f",
+    "version": "lean-quality-v1"
+  },
+  "engineering_gate_passed": true,
+  "enterprise_hybrid_primary_reranker": {
+    "citation_header_validity": 1.0,
+    "english_recall": 1.0,
+    "false_positive_rate": 0.2,
+    "hit_rate_at_k": 0.9,
+    "latency_avg_ms": 1176.460188549754,
+    "latency_p50_ms": 1253.6560834996635,
+    "latency_p95_ms": 1310.9128181013145,
+    "mixed_recall": 1.0,
+    "mrr": 0.9,
+    "not_found_discipline": 0.8,
+    "query_failure_count": 0,
+    "recall_at_k": 0.9,
+    "reranker_fallback_rate": 0.0,
+    "thai_recall": 0.7
+  },
+  "environment": {
+    "machine": "arm64",
+    "operating_system": "Darwin",
+    "operating_system_release": "25.3.0",
+    "python_implementation": "CPython",
+    "python_version": "3.11.15",
+    "requirements_sha256": "7985bde6b97e09b2eb1b1a32384e57b8a3ffa4ff4a2fe07bbaa19d21b8a37a36"
+  },
+  "evaluation_type": "project_corpus_real_embedding_primary_reranker",
+  "quality_gate": {
+    "citation_header_validity_1_00": true,
+    "english_recall_at_least_1_00": true,
+    "improved_over_authorized_lexical": true,
+    "mrr_non_regressive": true,
+    "not_found_non_regressive": true,
+    "primary_metric": "recall_at_k",
+    "query_failures_zero": true,
+    "reranker_fallbacks_zero": true,
+    "thai_recall_at_least_0_70": true
+  },
+  "runtime_identity": {
+    "dense_candidate_k": 30,
+    "dense_min_score": 0.2,
+    "embedding_model": "text-embedding-3-small",
+    "fusion_candidate_k": 40,
+    "lexical_candidate_k": 30,
+    "rerank_candidate_k": 20,
+    "reranker_max_length": 128,
+    "reranker_min_score": 0.01,
+    "reranker_model": "BAAI/bge-reranker-v2-m3",
+    "reranker_revision": "b4019bcd5cae485c342f61fe5889c2c800c5abec",
+    "retrieval_config_version": "enterprise-hybrid-v1",
+    "retrieval_profile": "track_a_balanced_v2",
+    "rrf_k": 60,
+    "top_k": 6
+  },
+  "schema_version": "enterprise-phase2-project-corpus-v1",
+  "security_evidence": {
+    "artifact_sha256": "544f4be7c9a886db6a2131c5b718ffb866d956e537b3d96b19eb64b3cebce724",
+    "dataset_sha256": "c602c476ade7bf4019a6f8f8b8e39546e09c334a2d4a1e6de69b159a55a75413",
+    "gates_passed": true
+  }
+}

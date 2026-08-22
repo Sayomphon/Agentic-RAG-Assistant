@@ -297,8 +297,40 @@ venv/bin/python -m unittest tests.test_enterprise_phase2_evaluation -v
 
 The aggregate evidence is published in
 [`enterprise_phase2_security_v1.md`](artifacts/evaluation/enterprise_phase2_security_v1.md).
-It marks representative live-model/corpus benchmarking as pending; synthetic
-latency must not be used for production sizing.
+Synthetic latency must not be used for production sizing.
+
+The protected Hybrid path has its own measured dense-candidate gate:
+`ENTERPRISE_DENSE_MIN_SCORE=0.20`. Phase 1's dense-only `qdrant` mode retains
+the stricter `QDRANT_MIN_SCORE=0.38`; sharing that value reduced direct Thai
+recall to 0.10 before fusion/reranking. The separate Hybrid gate restored the
+frozen Track A non-regression floor without weakening the Phase 1 mode.
+
+After Phase 1 ingestion, run the real-model project-corpus gate only with
+explicit query-transfer approval:
+
+```bash
+RETRIEVAL_PROFILE=track_a_balanced_v2 \
+SEARCH_MODE=enterprise \
+RERANKER_LOCAL_FILES_ONLY=true \
+venv/bin/python -m src.evaluation.enterprise_phase2_representative \
+  --allow-query-embeddings \
+  --qdrant-url http://127.0.0.1:6333 \
+  --collection enterprise_kb_v1 \
+  --tenant siam-innovate \
+  --classification internal \
+  --acl-group employee \
+  --top-k 6
+```
+
+On the frozen 40-case, 54-section project identity, the server-backed protected
+path improved Recall@6 from 0.639 to 0.900, MRR from 0.650 to 0.900, and
+not-found discipline from 0.300 to 0.800. English/mixed recall were 1.000,
+Thai recall was 0.700, citation-header validity was 1.000, and provider and
+reranker fallback counts were zero. Aggregate evidence and the exact
+acceptance boundary are in
+[`enterprise_phase2_project_corpus_v1.md`](artifacts/evaluation/enterprise_phase2_project_corpus_v1.md).
+An anonymized enterprise corpus/query distribution and owner thresholds remain
+required for business acceptance and production sizing.
 
 The two evaluation harnesses have deliberately distinct roles: the
 **regression suite** (`regression.py`, 15 exact-match cases) pins the exact

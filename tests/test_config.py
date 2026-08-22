@@ -9,6 +9,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.config import (
+    ENTERPRISE_DENSE_MIN_SCORE,
+    HYBRID_MIN_COSINE,
     _RETRIEVAL_PROFILES,
     _env_bounded_float,
     _env_choice,
@@ -115,6 +117,11 @@ class PositiveConfigTests(unittest.TestCase):
 
 
 class RetrievalProfileConfigTests(unittest.TestCase):
+    def test_enterprise_hybrid_uses_the_measured_hybrid_dense_gate(self) -> None:
+        """Keep the protected Hybrid default separate from dense-only Qdrant."""
+        if "ENTERPRISE_DENSE_MIN_SCORE" not in os.environ:
+            self.assertEqual(ENTERPRISE_DENSE_MIN_SCORE, HYBRID_MIN_COSINE)
+
     def test_keyword_safe_is_the_runtime_fallback(self) -> None:
         profile = _RETRIEVAL_PROFILES["keyword_safe"]
 
@@ -233,6 +240,7 @@ class RetrievalProfileConfigTests(unittest.TestCase):
 
         self.assertIn("RETRIEVAL_PROFILE=track_a_balanced_v2", env_example)
         self.assertIn("RERANKER_FAILURE_POLICY=fail_closed", env_example)
+        self.assertIn("ENTERPRISE_DENSE_MIN_SCORE=0.20", env_example)
         self.assertIn(
             "RERANKER_FALLBACK_MODEL_REVISION="
             "2cfc18c9415c912f9d8155881c133215df768a70",

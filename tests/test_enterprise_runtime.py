@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+import src.config as config
+
 from src.agents.retriever import retriever_node
 from src.retrievers import factory
 from src.retrievers.base import Chunk, ScoredChunk
@@ -184,6 +186,27 @@ class EnterpriseFactoryTests(unittest.TestCase):
         self.assertIsInstance(retriever, UnavailableEnterpriseRetriever)
         mock_keyword.assert_not_called()
         mock_client.return_value.close.assert_called_once_with()
+
+    @patch("src.retrievers.enterprise.EnterpriseHybridRetriever")
+    @patch("src.ingestion.qdrant_store.build_qdrant_client")
+    def test_enterprise_factory_uses_the_hybrid_specific_dense_gate(
+        self,
+        mock_client: Mock,
+        mock_retriever: Mock,
+    ) -> None:
+        """Do not reuse the stricter Phase 1 dense-only Qdrant threshold."""
+        with patch.object(config, "RERANKER_ENABLED", False), patch.object(
+            config,
+            "ENTERPRISE_DENSE_MIN_SCORE",
+            0.21,
+        ):
+            factory._build_enterprise_retriever()
+
+        self.assertEqual(
+            mock_retriever.call_args.kwargs["min_dense_score"],
+            0.21,
+        )
+        mock_client.assert_called_once()
 
 
 if __name__ == "__main__":

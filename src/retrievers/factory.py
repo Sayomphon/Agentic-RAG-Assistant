@@ -168,6 +168,7 @@ def _build_enterprise_retriever() -> Retriever:
     """Build protected retrieval without loading the unfiltered local corpus."""
     from src.config import (
         EMBEDDING_MODEL,
+        ENTERPRISE_DENSE_MIN_SCORE,
         ENTERPRISE_DENSE_CANDIDATE_K,
         ENTERPRISE_FUSION_CANDIDATE_K,
         ENTERPRISE_LEXICAL_CANDIDATE_K,
@@ -176,7 +177,6 @@ def _build_enterprise_retriever() -> Retriever:
         ENTERPRISE_RERANK_CANDIDATE_K,
         QDRANT_API_KEY,
         QDRANT_COLLECTION,
-        QDRANT_MIN_SCORE,
         QDRANT_TIMEOUT_SECONDS,
         QDRANT_URL,
         RERANKER_ENABLED,
@@ -206,7 +206,7 @@ def _build_enterprise_retriever() -> Retriever:
             client,
             collection_name=QDRANT_COLLECTION,
             embedding_model=EMBEDDING_MODEL,
-            min_dense_score=QDRANT_MIN_SCORE,
+            min_dense_score=ENTERPRISE_DENSE_MIN_SCORE,
             lexical_candidate_k=ENTERPRISE_LEXICAL_CANDIDATE_K,
             dense_candidate_k=ENTERPRISE_DENSE_CANDIDATE_K,
             fusion_candidate_k=ENTERPRISE_FUSION_CANDIDATE_K,
