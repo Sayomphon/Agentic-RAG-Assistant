@@ -10,6 +10,7 @@ from src.config import (
     CONTEXT_MIN_BODY_CHARS,
     MAX_CONTEXT_CHARS,
 )
+from src.observability.tracing import current_tracing
 from src.retrievers.base import Chunk, ScoredChunk
 
 _WHITESPACE = re.compile(r"\s+")
@@ -80,6 +81,21 @@ class ContextBuilder:
         self._min_body_chars = max(1, min_body_chars)
 
     def build(self, hits: list[ScoredChunk]) -> BuiltContext:
+        """Build bounded evidence under one content-free component span."""
+        tracing = current_tracing()
+        with tracing.span(
+            "rag.context_builder",
+            attributes={"rag.candidate_count": len(hits)},
+        ) as span:
+            context = self._build(hits)
+            tracing.set_attributes(
+                span,
+                {"rag.result_count": len(context.hits)},
+            )
+            return context
+
+    def _build(self, hits: list[ScoredChunk]) -> BuiltContext:
+        """Apply deterministic deduplication and the character budget."""
         selected_hits: list[ScoredChunk] = []
         snippets: list[str] = []
         canonical_bodies: set[str] = set()

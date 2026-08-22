@@ -10,6 +10,8 @@ from typing import Any
 
 from starlette.datastructures import Headers, MutableHeaders
 
+from src.observability.tracing import TracingRuntime, current_tracing
+
 _TRACEPARENT_PATTERN = re.compile(
     r"^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$"
 )
@@ -49,13 +51,19 @@ def _trace_id_from_header(value: str | None) -> str:
 class RequestContextMiddleware:
     """Pure ASGI middleware adding safe request and trace response headers."""
 
-    def __init__(self, app: Callable[..., Awaitable[None]]) -> None:
+    def __init__(
+        self,
+        app: Callable[..., Awaitable[None]],
+        tracing: TracingRuntime | None = None,
+    ) -> None:
         """Wrap one ASGI application.
 
         Args:
             app: Downstream ASGI callable.
+            tracing: Process tracing runtime, or the safe no-op default.
         """
         self._app = app
+        self._tracing = tracing or current_tracing()
 
     async def __call__(
         self,
@@ -69,22 +77,46 @@ class RequestContextMiddleware:
             return
         headers = Headers(scope=scope)
         request_id = f"req-{uuid.uuid4().hex}"
-        trace_id = _trace_id_from_header(headers.get("traceparent"))
-        request_token = _request_id.set(request_id)
-        trace_token = _trace_id.set(trace_id)
-        scope.setdefault("state", {})["request_id"] = request_id
-        scope["state"]["trace_id"] = trace_id
+        parent_context = self._tracing.extract_parent(dict(headers.items()))
+        with self._tracing.activate():
+            with self._tracing.span(
+                "http.request",
+                attributes={
+                    "http.request.method": str(scope.get("method", "UNKNOWN")),
+                    "rag.request_id": request_id,
+                },
+                parent_context=parent_context,
+            ) as request_span:
+                trace_id = self._tracing.trace_id(request_span) or _trace_id_from_header(
+                    headers.get("traceparent")
+                )
+                request_token = _request_id.set(request_id)
+                trace_token = _trace_id.set(trace_id)
+                scope.setdefault("state", {})["request_id"] = request_id
+                scope["state"]["trace_id"] = trace_id
 
-        async def send_with_context(message: dict[str, Any]) -> None:
-            """Attach immutable server context to the response start event."""
-            if message.get("type") == "http.response.start":
-                response_headers = MutableHeaders(scope=message)
-                response_headers["X-Request-ID"] = request_id
-                response_headers["X-Trace-ID"] = trace_id
-            await send(message)
+                async def send_with_context(message: dict[str, Any]) -> None:
+                    """Attach immutable context and record only safe HTTP status."""
+                    if message.get("type") == "http.response.start":
+                        status_code = int(message.get("status", 500))
+                        self._tracing.set_attributes(
+                            request_span,
+                            {"http.response.status_code": status_code},
+                        )
+                        response_headers = MutableHeaders(scope=message)
+                        response_headers["X-Request-ID"] = request_id
+                        response_headers["X-Trace-ID"] = trace_id
+                    await send(message)
 
-        try:
-            await self._app(scope, receive, send_with_context)
-        finally:
-            _trace_id.reset(trace_token)
-            _request_id.reset(request_token)
+                try:
+                    await self._app(scope, receive, send_with_context)
+                finally:
+                    route = scope.get("route")
+                    route_path = getattr(route, "path", None)
+                    if isinstance(route_path, str):
+                        self._tracing.set_attributes(
+                            request_span,
+                            {"http.route": route_path},
+                        )
+                    _trace_id.reset(trace_token)
+                    _request_id.reset(request_token)

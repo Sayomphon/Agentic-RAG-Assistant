@@ -6,7 +6,7 @@ from datetime import datetime
 import re
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from src.config import (
     API_DEFAULT_SEARCH_MODE,
@@ -177,3 +177,41 @@ class IngestionJobResponse(BaseModel):
     error_code: str | None
     error_summary: str | None
     config_version: str
+
+
+class FeedbackRequest(BaseModel):
+    """Content-free feedback body correlated to one owned successful trace."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    trace_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    rating: Literal["positive", "negative"]
+    reason_code: Literal[
+        "helpful",
+        "not_relevant",
+        "incomplete",
+        "incorrect",
+        "citation_issue",
+        "not_found_issue",
+        "unsafe_response",
+    ]
+    @model_validator(mode="after")
+    def validate_rating_reason(self) -> FeedbackRequest:
+        """Require positive/helpful or negative/problem reason consistency."""
+        if (self.rating == "positive") != (self.reason_code == "helpful"):
+            raise ValueError("rating and reason_code are inconsistent.")
+        return self
+
+
+class FeedbackResponse(BaseModel):
+    """Persisted content-free feedback acknowledgement."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    feedback_id: str
+    trace_id: str
+    rating: Literal["positive", "negative"]
+    reason_code: str
+    route: Literal["kb_query", "direct"]
+    retrieval_mode: SearchMode
+    submitted_at: datetime

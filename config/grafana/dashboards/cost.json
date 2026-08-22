@@ -1,0 +1,31 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "id": 1,
+      "targets": [{"expr": "sum(increase(agentic_rag_provider_tokens_total[1h])) by (component, direction)", "legendFormat": "{{component}} / {{direction}}", "refId": "A"}],
+      "title": "Provider Tokens per Hour",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "id": 2,
+      "targets": [{"expr": "sum(agentic_rag_provider_tokens_total) by (component)", "legendFormat": "{{component}}", "refId": "A"}],
+      "title": "Cumulative Tokens by Component",
+      "type": "bargauge"
+    }
+  ],
+  "schemaVersion": 41,
+  "tags": ["agentic-rag", "cost"],
+  "time": {"from": "now-24h", "to": "now"},
+  "timezone": "browser",
+  "title": "Agentic RAG - Cost",
+  "uid": "agentic-rag-cost",
+  "version": 1
+}

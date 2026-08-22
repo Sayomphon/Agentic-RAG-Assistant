@@ -14,6 +14,8 @@ from functools import lru_cache
 from qdrant_client import QdrantClient
 
 from src.ingestion.embedder import OpenAIBatchEmbedder
+from src.api.metrics import current_metrics
+from src.observability.tracing import current_tracing
 from src.retrievers.base import Chunk, EnterpriseScoredChunk, Retriever, ScoredChunk
 from src.retrievers.keyword import BM25Retriever
 from src.retrievers.qdrant import QdrantRetrieverError
@@ -208,6 +210,7 @@ class EnterpriseHybridRetriever:
         self._request_state.embedding_ms = 0.0
         self._request_state.vector_ms = 0.0
         self._request_state.reranker_ms = 0.0
+        self._request_state.reranker_fallback = False
 
     def search(self, query: str, top_k: int) -> list[ScoredChunk]:
         """Fail closed because the legacy surface carries no trusted identity."""
@@ -217,30 +220,119 @@ class EnterpriseHybridRetriever:
 
     def search_request(self, request: RetrievalRequest) -> list[ScoredChunk]:
         """Return authorized, fused, optionally reranked evidence."""
-        self._reset_request_telemetry()
-        if not isinstance(request, RetrievalRequest):
-            with self._metrics_lock:
-                self._missing_identity_count += 1
-            return []
-        if not _HAS_SEARCHABLE_TEXT.search(request.query):
-            return []
-
-        try:
-            query_filter = build_authorization_filter(
-                request.identity,
-                as_of=request.as_of,
-            )
-            lexical = self._lexical_candidates(request, query_filter)
-            dense = self._dense_candidates(request, query_filter)
-            fused = self._fuse_rrf(lexical, dense)[: self._fusion_candidate_k]
-            if not fused:
+        tracing = current_tracing()
+        metrics = current_metrics()
+        with tracing.span(
+            "rag.retrieval.enterprise",
+            attributes={
+                "rag.authorized": isinstance(request, RetrievalRequest),
+                "rag.config_version": self._config_version,
+            },
+        ) as retrieval_span:
+            self._reset_request_telemetry()
+            if not isinstance(request, RetrievalRequest):
+                with self._metrics_lock:
+                    self._missing_identity_count += 1
+                tracing.set_attributes(
+                    retrieval_span,
+                    {"rag.status": "failed_closed", "rag.reason_code": "identity"},
+                )
                 return []
-            return self._rerank_or_fallback(request, fused)
-        except Exception:
-            with self._metrics_lock:
-                self._query_failure_count += 1
-            logger.warning("Enterprise retrieval failed closed.")
-            return []
+            if not _HAS_SEARCHABLE_TEXT.search(request.query):
+                tracing.set_attributes(
+                    retrieval_span,
+                    {"rag.status": "not_found", "rag.result_count": 0},
+                )
+                return []
+
+            try:
+                query_filter = build_authorization_filter(
+                    request.identity,
+                    as_of=request.as_of,
+                )
+                with tracing.span("rag.retrieval.lexical") as lexical_span:
+                    lexical = self._lexical_candidates(request, query_filter)
+                    tracing.set_attributes(
+                        lexical_span,
+                        {
+                            "rag.result_count": len(lexical),
+                            "rag.duration_ms": self.last_lexical_ms,
+                        },
+                    )
+                    if metrics is not None:
+                        metrics.observe_retrieval_component(
+                            component="lexical",
+                            mode="enterprise",
+                            duration_ms=self.last_lexical_ms,
+                        )
+                dense = self._dense_candidates(request, query_filter)
+                fusion_started = time.perf_counter()
+                with tracing.span(
+                    "rag.fusion.rrf",
+                    attributes={"rag.candidate_count": len(lexical) + len(dense)},
+                ) as fusion_span:
+                    fused = self._fuse_rrf(lexical, dense)[
+                        : self._fusion_candidate_k
+                    ]
+                    tracing.set_attributes(
+                        fusion_span,
+                        {"rag.result_count": len(fused)},
+                    )
+                if metrics is not None:
+                    metrics.observe_retrieval_component(
+                        component="fusion",
+                        mode="enterprise",
+                        duration_ms=(time.perf_counter() - fusion_started) * 1000,
+                    )
+                if not fused:
+                    tracing.set_attributes(
+                        retrieval_span,
+                        {"rag.status": "not_found", "rag.result_count": 0},
+                    )
+                    return []
+                with tracing.span(
+                    "rag.reranker",
+                    attributes={"rag.candidate_count": len(fused)},
+                ) as reranker_span:
+                    results = self._rerank_or_fallback(request, fused)
+                    tracing.set_attributes(
+                        reranker_span,
+                        {
+                            "rag.result_count": len(results),
+                            "rag.duration_ms": self.last_reranker_ms,
+                        },
+                    )
+                if metrics is not None:
+                    metrics.observe_retrieval_component(
+                        component="reranker",
+                        mode="enterprise",
+                        duration_ms=self.last_reranker_ms,
+                    )
+                    metrics.increment_labeled(
+                        "reranker_events_total",
+                        {
+                            "outcome": "fallback"
+                            if self._request_state.reranker_fallback
+                            else "succeeded"
+                        },
+                    )
+                tracing.set_attributes(
+                    retrieval_span,
+                    {
+                        "rag.status": "found" if results else "not_found",
+                        "rag.result_count": len(results),
+                    },
+                )
+                return results
+            except Exception:
+                with self._metrics_lock:
+                    self._query_failure_count += 1
+                tracing.set_attributes(
+                    retrieval_span,
+                    {"rag.status": "failed_closed", "rag.reason_code": "backend"},
+                )
+                logger.warning("Enterprise retrieval failed closed.")
+                return []
 
     def search_lexical_request(self, request: RetrievalRequest) -> list[ScoredChunk]:
         """Return the authorized lexical baseline used by controlled evaluation."""
@@ -256,7 +348,19 @@ class EnterpriseHybridRetriever:
                 request.identity,
                 as_of=request.as_of,
             )
-            return self._lexical_candidates(request, query_filter)[: request.top_k]
+            tracing = current_tracing()
+            with tracing.span("rag.retrieval.lexical") as span:
+                results = self._lexical_candidates(request, query_filter)[
+                    : request.top_k
+                ]
+                tracing.set_attributes(
+                    span,
+                    {
+                        "rag.result_count": len(results),
+                        "rag.duration_ms": self.last_lexical_ms,
+                    },
+                )
+                return results
         except Exception:
             with self._metrics_lock:
                 self._query_failure_count += 1
@@ -346,34 +450,64 @@ class EnterpriseHybridRetriever:
         request: RetrievalRequest,
         query_filter: object,
     ) -> list[EnterpriseScoredChunk]:
-        embedding_started = time.perf_counter()
-        vector = [float(value) for value in self._embed_query(request.query)]
-        self._request_state.embedding_ms = round(
-            (time.perf_counter() - embedding_started) * 1000,
-            3,
-        )
+        tracing = current_tracing()
+        with tracing.span("rag.embedding.query") as embedding_span:
+            embedding_started = time.perf_counter()
+            vector = [float(value) for value in self._embed_query(request.query)]
+            self._request_state.embedding_ms = round(
+                (time.perf_counter() - embedding_started) * 1000,
+                3,
+            )
+            tracing.set_attributes(
+                embedding_span,
+                {"rag.duration_ms": self.last_query_embedding_ms},
+            )
+            metrics = current_metrics()
+            if metrics is not None:
+                metrics.observe_retrieval_component(
+                    component="embedding",
+                    mode="enterprise",
+                    duration_ms=self.last_query_embedding_ms,
+                )
         if (
             len(vector) != self._vector_size
             or not all(math.isfinite(value) for value in vector)
         ):
             raise EnterpriseRetrievalError("Query embedding dimension is invalid.")
 
-        search_started = time.perf_counter()
-        response = call_qdrant_with_retry(
-            lambda: self._client.query_points(
-                collection_name=self._collection_name,
-                query=vector,
-                query_filter=query_filter,
-                with_payload=True,
-                with_vectors=False,
-                score_threshold=self._min_dense_score,
-                limit=self._dense_candidate_k,
+        with tracing.span(
+            "rag.vector_search",
+            attributes={"rag.candidate_count": self._dense_candidate_k},
+        ) as vector_span:
+            search_started = time.perf_counter()
+            response = call_qdrant_with_retry(
+                lambda: self._client.query_points(
+                    collection_name=self._collection_name,
+                    query=vector,
+                    query_filter=query_filter,
+                    with_payload=True,
+                    with_vectors=False,
+                    score_threshold=self._min_dense_score,
+                    limit=self._dense_candidate_k,
+                )
             )
-        )
-        self._request_state.vector_ms = round(
-            (time.perf_counter() - search_started) * 1000,
-            3,
-        )
+            self._request_state.vector_ms = round(
+                (time.perf_counter() - search_started) * 1000,
+                3,
+            )
+            tracing.set_attributes(
+                vector_span,
+                {
+                    "rag.duration_ms": self.last_vector_search_ms,
+                    "rag.result_count": len(response.points),
+                },
+            )
+            if metrics is not None:
+                metrics.observe_retrieval_component(
+                    component="vector",
+                    mode="enterprise",
+                    duration_ms=self.last_vector_search_ms,
+                )
         hits: list[EnterpriseScoredChunk] = []
         for rank, point in enumerate(response.points, start=1):
             hit = authorized_payload_to_hit(
@@ -521,6 +655,7 @@ class EnterpriseHybridRetriever:
         except Exception:
             with self._metrics_lock:
                 self._reranker_fallback_count += 1
+            self._request_state.reranker_fallback = True
             logger.warning("Enterprise reranker unavailable; using authorized fusion order.")
             return bounded[: request.top_k]
         finally:

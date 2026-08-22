@@ -14,6 +14,7 @@ total attempts.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Callable
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -24,6 +25,7 @@ from src.agents.retriever import retriever_node
 from src.agents.rewriter import rewriter_node
 from src.agents.router import ROUTE_DIRECT, direct_responder_node, router_node
 from src.config import MAX_SEARCH_ATTEMPTS
+from src.observability.tracing import current_tracing
 from src.retrievers import ScoredChunk
 from src.security import IdentityContext
 
@@ -60,6 +62,20 @@ class PipelineState(TypedDict):
     answer_guardrail_reason_codes: NotRequired[list[str]]
 
 
+def _traced_node(
+    span_name: str,
+    node: Callable[[PipelineState], dict[str, object]],
+) -> Callable[[PipelineState], dict[str, object]]:
+    """Wrap one graph node in a fixed content-free component span."""
+
+    def traced(state: PipelineState) -> dict[str, object]:
+        """Execute the original node without changing its state contract."""
+        with current_tracing().span(span_name):
+            return node(state)
+
+    return traced
+
+
 def _after_routing(state: PipelineState) -> str:
     """Send small talk to the direct responder; everything else retrieves.
 
@@ -90,11 +106,23 @@ def _after_retrieval(state: PipelineState) -> str:
 def build_graph() -> CompiledStateGraph:
     """Compile the pipeline: Router -> Retriever -> (retry loop) -> Generator."""
     builder = StateGraph(PipelineState)
-    builder.add_node("router", router_node)
-    builder.add_node("direct_responder", direct_responder_node)
-    builder.add_node("data_retriever", retriever_node)
-    builder.add_node("query_rewriter", rewriter_node)
-    builder.add_node("report_generator", generator_node)
+    builder.add_node("router", _traced_node("rag.graph.router", router_node))
+    builder.add_node(
+        "direct_responder",
+        _traced_node("rag.graph.direct_responder", direct_responder_node),
+    )
+    builder.add_node(
+        "data_retriever",
+        _traced_node("rag.graph.retriever", retriever_node),
+    )
+    builder.add_node(
+        "query_rewriter",
+        _traced_node("rag.graph.rewriter", rewriter_node),
+    )
+    builder.add_node(
+        "report_generator",
+        _traced_node("rag.graph.report_generator", generator_node),
+    )
     builder.add_edge(START, "router")
     builder.add_conditional_edges(
         "router",

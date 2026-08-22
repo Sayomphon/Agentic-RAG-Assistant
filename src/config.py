@@ -87,6 +87,31 @@ def _env_positive_float(name: str, default: float) -> float:
     return value
 
 
+def _env_bounded_float(
+    name: str,
+    default: float,
+    *,
+    minimum: float,
+    maximum: float,
+) -> float:
+    """Read a finite floating-point setting within an inclusive range."""
+    value = float(os.getenv(name, str(default)))
+    if not math.isfinite(value) or not minimum <= value <= maximum:
+        raise ValueError(
+            f"{name} must be between {minimum} and {maximum}; "
+            f"received {value!r}."
+        )
+    return value
+
+
+def _env_non_blank(name: str, default: str) -> str:
+    """Read a string setting and reject blank values."""
+    value = os.getenv(name, default).strip()
+    if not value:
+        raise ValueError(f"{name} must not be blank.")
+    return value
+
+
 def _env_non_negative_int(name: str, default: int) -> int:
     """Read an integer setting that may be zero but never negative."""
     value = int(os.getenv(name, str(default)))
@@ -596,4 +621,58 @@ API_INGESTION_ACL_GROUPS: tuple[str, ...] = _env_csv(
     "API_INGESTION_ACL_GROUPS",
     "employee",
     allow_empty=True,
+)
+
+# Enterprise Phase 4 — content-free telemetry. Manual instrumentation is
+# disabled by default, and content capture is an intentionally unsupported
+# setting rather than an opt-in switch that could cross the data boundary.
+OTEL_ENABLED: bool = _env_bool("OTEL_ENABLED", False)
+OTEL_SERVICE_NAME: str = _env_non_blank(
+    "OTEL_SERVICE_NAME",
+    "enterprise-agentic-rag",
+)
+OTEL_SERVICE_VERSION: str = _env_non_blank(
+    "OTEL_SERVICE_VERSION",
+    "track-b-phase4-v1",
+)
+OTEL_EXPORTER_OTLP_ENDPOINT: str = _env_non_blank(
+    "OTEL_EXPORTER_OTLP_ENDPOINT",
+    "http://localhost:4317",
+)
+OTEL_EXPORTER_OTLP_INSECURE: bool = _env_bool(
+    "OTEL_EXPORTER_OTLP_INSECURE",
+    True,
+)
+OTEL_TRACE_SAMPLE_RATIO: float = _env_bounded_float(
+    "OTEL_TRACE_SAMPLE_RATIO",
+    1.0,
+    minimum=0.0,
+    maximum=1.0,
+)
+OTEL_CAPTURE_CONTENT: bool = _env_bool("OTEL_CAPTURE_CONTENT", False)
+if OTEL_CAPTURE_CONTENT:
+    raise ValueError(
+        "OTEL_CAPTURE_CONTENT=true is unsupported because telemetry must remain "
+        "content-free."
+    )
+STRUCTURED_LOGGING_ENABLED: bool = _env_bool(
+    "STRUCTURED_LOGGING_ENABLED",
+    False,
+)
+TELEMETRY_MAX_ATTRIBUTE_CHARS: int = _env_positive_int(
+    "TELEMETRY_MAX_ATTRIBUTE_CHARS",
+    256,
+)
+API_FEEDBACK_DIR: str = _env_non_blank(
+    "API_FEEDBACK_DIR",
+    ".cache/api/feedback",
+)
+API_FEEDBACK_ENABLED: bool = _env_bool("API_FEEDBACK_ENABLED", False)
+API_FEEDBACK_MAX_RECORDS: int = _env_positive_int(
+    "API_FEEDBACK_MAX_RECORDS",
+    10_000,
+)
+API_FEEDBACK_MAX_AGE_DAYS: int = _env_positive_int(
+    "API_FEEDBACK_MAX_AGE_DAYS",
+    90,
 )

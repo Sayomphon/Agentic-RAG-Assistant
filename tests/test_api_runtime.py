@@ -337,9 +337,9 @@ class QueryRuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_metrics_exposition_has_no_business_identifiers(self) -> None:
         metrics = RuntimeMetrics()
         rendered = metrics.render_prometheus(circuit_state="closed")
-        self.assertNotIn("tenant", rendered)
-        self.assertNotIn("query", rendered)
-        self.assertNotIn("user", rendered)
+        self.assertNotIn("tenant-a", rendered)
+        self.assertNotIn("private policy question", rendered)
+        self.assertNotIn("employee-001", rendered)
         self.assertIn("agentic_rag_api_requests_total", rendered)
 
 

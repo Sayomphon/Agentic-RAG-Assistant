@@ -28,6 +28,7 @@ from src.guardrails.answer import (
     factual_units,
     validate_answer,
 )
+from src.observability.tracing import record_token_usage
 
 if TYPE_CHECKING:
     from src.graph import PipelineState
@@ -237,6 +238,7 @@ def generator_node(
             ),
         ]
     )
+    record_token_usage(msg, component="generator")
     answer = str(msg.content)
     validation = validate_answer(answer, state["snippets"])
     repair_prompt: str | None = None

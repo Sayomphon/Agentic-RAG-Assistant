@@ -8,6 +8,9 @@ from unittest.mock import patch
 import httpx
 from fastapi.testclient import TestClient
 from openai import InternalServerError
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
+    InMemorySpanExporter,
+)
 
 from src.application import (
     Citation,
@@ -18,6 +21,7 @@ from src.application import (
 from src.api.app import create_app
 from src.api.dependencies import StaticIdentityProvider
 from src.api.settings import ApiSettings
+from src.observability.tracing import TraceSettings, TracingRuntime
 from src.security import IdentityContext
 
 
@@ -112,6 +116,7 @@ class ApiSchemaTests(unittest.TestCase):
         self.assertTrue(
             {
                 "/v1/query",
+                "/v1/feedback",
                 "/v1/ingestion/jobs",
                 "/v1/ingestion/jobs/{job_id}",
                 "/health/live",
@@ -223,6 +228,49 @@ class ApiQueryTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertRegex(generated, r"^[0-9a-f]{32}$")
         self.assertNotEqual(generated, invalid_trace_id)
+
+    def test_enabled_tracing_preserves_w3c_parent_across_worker(self) -> None:
+        exporter = InMemorySpanExporter()
+        tracing = TracingRuntime(
+            TraceSettings(
+                enabled=True,
+                service_name="agentic-rag-test",
+                service_version="test-v1",
+                environment="test",
+                endpoint="http://127.0.0.1:4317",
+                insecure=True,
+                sample_ratio=1.0,
+                max_attribute_chars=128,
+            ),
+            exporter=exporter,
+            synchronous_export=True,
+        )
+        trace_id = "1" * 32
+        parent_span_id = "2" * 16
+        app = create_app(
+            service=_Service(),  # type: ignore[arg-type]
+            identity_provider=StaticIdentityProvider(_identity()),
+            settings=_settings(),
+            tracing_runtime=tracing,
+        )
+        with TestClient(app, raise_server_exceptions=False) as client:
+            response = client.post(
+                "/v1/query",
+                headers={"traceparent": f"00-{trace_id}-{parent_span_id}-01"},
+                json={"query": "remote work"},
+            )
+
+        spans = {span.name: span for span in exporter.get_finished_spans()}
+        self.assertEqual(response.headers["X-Trace-ID"], trace_id)
+        self.assertEqual(
+            spans["http.request"].parent.span_id,
+            int(parent_span_id, 16),
+        )
+        self.assertEqual(
+            spans["rag.query"].parent.span_id,
+            spans["http.request"].context.span_id,
+        )
+        self.assertNotIn("remote work", str(spans))
 
 
 class ApiHealthTests(unittest.TestCase):

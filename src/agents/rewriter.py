@@ -16,6 +16,7 @@ from langchain_core.tools import tool
 
 from src.agents import get_llm
 from src.config import API_RETRIEVAL_LLM_TIMEOUT_SECONDS
+from src.observability.tracing import record_token_usage
 
 if TYPE_CHECKING:
     from src.graph import PipelineState
@@ -87,6 +88,7 @@ def rewriter_node(state: PipelineState) -> dict[str, str]:
             ),
         ]
     )
+    record_token_usage(ai_msg, component="rewriter")
     if not ai_msg.tool_calls:
         return {"rewritten_query": state["query"]}
     rewritten = str(ai_msg.tool_calls[0]["args"].get("query", "")).strip()

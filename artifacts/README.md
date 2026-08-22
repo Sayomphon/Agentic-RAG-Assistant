@@ -10,6 +10,10 @@ configuration, and documentation remain easy to scan.
   R4 closure, and Enterprise Phase 0 checkpoints.
 - `evaluation/legacy/` contains pre-Track-A demonstration and benchmark
   reports that are still linked from the main README.
+- Phase 4's source-of-truth catalog and extension live under
+  `src/evaluation/datasets/`. Provider-free generated reports are written only
+  to an explicit output directory and are not release evidence until reviewed
+  and promoted into a new versioned release directory.
 
 ## Immutability and compatibility
 
@@ -23,3 +27,7 @@ The signed release state remains reproducible from Git tag
 `track-a-v1.0.0`. Do not overwrite an existing release artifact. A new
 evaluation generation must use a new versioned filename and, when released,
 a new release directory.
+
+The Phase 4 writer refuses to overwrite either member of its JSON/Markdown
+evidence pair. Feedback files under `.cache/api/feedback/` are bounded
+operational inputs, not evaluation evidence and never update a golden dataset.

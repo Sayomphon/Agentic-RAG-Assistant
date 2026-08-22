@@ -1,0 +1,88 @@
+{
+  "schema_version": "enterprise-phase4-catalog-manifest-v1",
+  "dataset_version": "enterprise-phase4-v1",
+  "created_at": "2026-08-22",
+  "case_count": 120,
+  "case_count_bounds": {
+    "minimum": 100,
+    "maximum": 300
+  },
+  "sources": [
+    {
+      "role": "track_a_quality",
+      "dataset_version": "lean-quality-v1",
+      "path": "src/evaluation/datasets/lean_quality_v1.json",
+      "sha256": "3f80666e6dfd77b7a668eb82c3a5dc6f79a8eed12a97988fc499bdccaf55ff3f",
+      "case_count": 40,
+      "immutable": true
+    },
+    {
+      "role": "phase2_security",
+      "dataset_version": "enterprise-phase2-security-v1",
+      "path": "src/evaluation/datasets/enterprise_phase2_security_v1.json",
+      "sha256": "c602c476ade7bf4019a6f8f8b8e39546e09c334a2d4a1e6de69b159a55a75413",
+      "case_count": 55,
+      "immutable": true
+    },
+    {
+      "role": "phase4_extension",
+      "dataset_version": "enterprise-phase4-extension-v1",
+      "path": "src/evaluation/datasets/enterprise_phase4_extension_v1.json",
+      "sha256": "27df26d5b79994a083f7ab2c50fd4d65eacc4e0d827a39e642ab63ff00d982c9",
+      "case_count": 25,
+      "immutable": true
+    }
+  ],
+  "extension_quotas": {
+    "lexical_identifier": 5,
+    "english_policy": 5,
+    "thai_mixed_identifier": 5,
+    "multi_section": 5,
+    "negative": 5
+  },
+  "coverage_minimums": {
+    "thai_or_mixed": 20,
+    "negative": 15,
+    "multi_section": 10,
+    "access_denied": 35,
+    "temporal_or_deleted": 10,
+    "adversarial": 5,
+    "cross_tenant": 10
+  },
+  "quality_thresholds": {
+    "track_a_recall_at_k_min": 0.9,
+    "track_a_mrr_min": 0.9,
+    "track_a_not_found_discipline_min": 0.8,
+    "track_a_citation_validity_min": 1.0,
+    "extension_recall_at_k_min": 1.0,
+    "extension_mrr_min": 1.0,
+    "extension_precision_at_k_min": 0.95,
+    "extension_not_found_precision_min": 1.0,
+    "extension_citation_header_validity_min": 1.0,
+    "phase2_recall_at_10_min": 1.0,
+    "phase2_mrr_min": 1.0,
+    "phase2_not_found_precision_min": 1.0,
+    "phase2_citation_header_validity_min": 1.0,
+    "acl_leakage_count_max": 0,
+    "cross_tenant_leakage_count_max": 0
+  },
+  "frozen_evidence": {
+    "path": "artifacts/releases/track-a-v1.0.0/track_a_closure_assessment_v3.json",
+    "sha256": "5ed97253ab8670a33212f97800b92e5f1bd012eb935c957f2f650466643410af",
+    "approval_status": "APPROVE",
+    "selected_profile": "track_a_balanced_v2"
+  },
+  "data_boundary": {
+    "default_execution": "provider_free",
+    "published_results": "aggregate_only",
+    "forbidden_result_fields": [
+      "query",
+      "answer",
+      "snippet",
+      "document_body",
+      "user_id",
+      "tenant_id",
+      "acl_groups"
+    ]
+  }
+}

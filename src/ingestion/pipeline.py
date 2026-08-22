@@ -39,6 +39,7 @@ from src.ingestion.qdrant_store import (
     build_qdrant_client,
 )
 from src.ingestion.records import build_chunk_records
+from src.observability.tracing import current_tracing
 
 _REPORT_SCHEMA = "enterprise-ingestion-report-v1"
 _DEFAULT_REPORT_DIR = Path(".cache/ingestion/jobs")
@@ -175,10 +176,25 @@ def run_ingestion(
             "Corpus embedding requires explicit external-transfer approval."
         )
 
-    batch = embedder.embed_texts(
-        [record.embedding_text() for record in diff.requires_embedding],
-        batch_size=batch_size,
-    )
+    tracing = current_tracing()
+    with tracing.span(
+        "rag.ingestion.embedding",
+        attributes={
+            "rag.batch_size": batch_size,
+            "rag.embedding_count": len(diff.requires_embedding),
+        },
+    ) as embedding_span:
+        batch = embedder.embed_texts(
+            [record.embedding_text() for record in diff.requires_embedding],
+            batch_size=batch_size,
+        )
+        tracing.set_attributes(
+            embedding_span,
+            {
+                "rag.total_tokens": batch.total_tokens,
+                "rag.result_count": len(batch.vectors),
+            },
+        )
     if batch.vectors:
         vector_size = batch.vector_size
     elif collection_exists:
@@ -197,13 +213,29 @@ def run_ingestion(
         "upsert_latency_ms": 0.0,
     }
     if vector_size:
-        applied = store.apply(
-            diff,
-            batch.vectors,
-            vector_size=vector_size,
-            batch_size=batch_size,
-            delete_mode=delete_mode,
-        )
+        with tracing.span(
+            "rag.ingestion.upsert",
+            attributes={
+                "rag.batch_size": batch_size,
+                "rag.candidate_count": len(diff.requires_embedding),
+            },
+        ) as upsert_span:
+            applied = store.apply(
+                diff,
+                batch.vectors,
+                vector_size=vector_size,
+                batch_size=batch_size,
+                delete_mode=delete_mode,
+            )
+            tracing.set_attributes(
+                upsert_span,
+                {
+                    "rag.upserted_count": applied["inserted"]
+                    + applied["updated"],
+                    "rag.deleted_count": applied["deleted"],
+                    "rag.duration_ms": float(applied["upsert_latency_ms"]),
+                },
+            )
     return IngestionReport(
         schema_version=_REPORT_SCHEMA,
         job_id=resolved_job_id,
