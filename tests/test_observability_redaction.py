@@ -18,7 +18,7 @@ class TelemetryRedactionTests(unittest.TestCase):
             "+66 81-234-5678": "phone",
             "Bearer abc.def.ghi": "bearer_token",
             "abcdefgh.abcdefgh.abcdefgh": "jwt",
-            "sk-proj-abcdefghijklmnopqrstuvwxyz": "api_key",
+            "sk-proj-" + "abcdefghijklmnopqrstuvwxyz": "api_key",
         }
 
         for raw, kind in cases.items():

@@ -21,6 +21,8 @@ from src.config import (
     EMBEDDING_VERSION,
     INGESTION_BATCH_SIZE,
     INGESTION_DELETE_MODE,
+    INGESTION_PROMPT_INJECTION_POLICY,
+    INGESTION_SECURITY_SCAN_MAX_CHARS,
     QDRANT_API_KEY,
     QDRANT_COLLECTION,
     QDRANT_TIMEOUT_SECONDS,
@@ -40,6 +42,7 @@ from src.ingestion.qdrant_store import (
 )
 from src.ingestion.records import build_chunk_records
 from src.observability.tracing import current_tracing
+from src.security.prompt_injection import scan_prompt_injection
 
 _REPORT_SCHEMA = "enterprise-ingestion-report-v1"
 _DEFAULT_REPORT_DIR = Path(".cache/ingestion/jobs")
@@ -48,6 +51,10 @@ _JOB_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 
 class CorpusTransferApprovalRequired(PermissionError):
     """Raised before external embeddings when consent is not explicit."""
+
+
+class PromptInjectionBlocked(PermissionError):
+    """Raised before side effects when protected-ingestion scanning blocks."""
 
 
 @dataclass(frozen=True)
@@ -74,6 +81,8 @@ class IngestionReport:
     upsert_latency_ms: float
     duration_ms: float
     error_code: str | None = None
+    security_findings: int = 0
+    security_finding_codes: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -119,6 +128,8 @@ def run_ingestion(
     embedding_model: str = EMBEDDING_MODEL,
     embedding_version: str = EMBEDDING_VERSION,
     job_id: str | None = None,
+    prompt_injection_policy: str = INGESTION_PROMPT_INJECTION_POLICY,
+    security_scan_max_chars: int = INGESTION_SECURITY_SCAN_MAX_CHARS,
 ) -> IngestionReport:
     """Build, compare, embed, and apply one idempotent ingestion run."""
     started = time.perf_counter()
@@ -133,6 +144,16 @@ def run_ingestion(
         embedding_version=embedding_version,
         allow_empty_source=allow_empty_source,
     )
+    if prompt_injection_policy not in {"off", "audit", "block"}:
+        raise ValueError("Prompt-injection policy must be off, audit, or block.")
+    security_scan = scan_prompt_injection(
+        built.records if prompt_injection_policy != "off" else (),
+        max_chars_per_record=security_scan_max_chars,
+    )
+    if prompt_injection_policy == "block" and security_scan.has_high_risk:
+        raise PromptInjectionBlocked(
+            "Protected ingestion blocked suspicious instruction content."
+        )
     collection_exists = store.collection_exists()
     existing = (
         store.load_existing(
@@ -165,6 +186,8 @@ def run_ingestion(
             vector_size=store.vector_size() if collection_exists else 0,
             upsert_latency_ms=0.0,
             duration_ms=round((time.perf_counter() - started) * 1000, 3),
+            security_findings=len(security_scan.findings),
+            security_finding_codes=security_scan.codes,
         )
 
     if (
@@ -258,6 +281,8 @@ def run_ingestion(
         vector_size=vector_size,
         upsert_latency_ms=float(applied["upsert_latency_ms"]),
         duration_ms=round((time.perf_counter() - started) * 1000, 3),
+        security_findings=len(security_scan.findings),
+        security_finding_codes=security_scan.codes,
     )
 
 
@@ -308,6 +333,8 @@ def ingestion_failure_code(exc: BaseException) -> str:
     """Map one ingestion failure to a sanitized stable code."""
     if isinstance(exc, CorpusTransferApprovalRequired):
         return "CORPUS_TRANSFER_APPROVAL_REQUIRED"
+    if isinstance(exc, PromptInjectionBlocked):
+        return "PROMPT_INJECTION_BLOCKED"
     if isinstance(exc, EmbeddingError):
         return "EMBEDDING_FAILED"
     if isinstance(exc, QdrantStoreError):

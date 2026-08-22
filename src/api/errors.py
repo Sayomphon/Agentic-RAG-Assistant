@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -32,6 +33,7 @@ class ApiError(RuntimeError):
         code: str,
         message: str,
         retryable: bool,
+        headers: Mapping[str, str] | None = None,
     ) -> None:
         """Initialize an error without retaining unsafe exception content."""
         super().__init__(code)
@@ -39,12 +41,14 @@ class ApiError(RuntimeError):
         self.code = code
         self.message = message
         self.retryable = retryable
+        self.headers = dict(headers or {})
 
 
 def error_response(error: ApiError) -> JSONResponse:
     """Render the canonical API error envelope."""
     return JSONResponse(
         status_code=error.status_code,
+        headers=error.headers,
         content={
             "request_id": current_request_id(),
             "error": {

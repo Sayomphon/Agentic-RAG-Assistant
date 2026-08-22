@@ -63,14 +63,15 @@ class IdentityContext:
     """Validated identity produced by a trusted application/authentication layer.
 
     Phase 2 callers may create this object from a test fixture or trusted
-    application configuration. Raw OIDC/JWT claims must be validated and mapped
-    before constructing it in the later authentication phase.
+    application configuration. Phase 5 OIDC/JWT claims are cryptographically
+    validated and mapped through server-owned allowlists before construction.
     """
 
     user_id: str
     tenant_id: str
     acl_groups: tuple[str, ...]
     allowed_classifications: tuple[str, ...]
+    roles: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -101,6 +102,15 @@ class IdentityContext:
                 allow_empty=False,
             ),
         )
+        object.__setattr__(
+            self,
+            "roles",
+            normalize_identity_values(
+                self.roles,
+                field="roles",
+                allow_empty=True,
+            ),
+        )
 
     @classmethod
     def from_claims(
@@ -110,6 +120,7 @@ class IdentityContext:
         tenant_id: str,
         acl_groups: Iterable[str] = (),
         allowed_classifications: Iterable[str],
+        roles: Iterable[str] = (),
     ) -> IdentityContext:
         """Build from iterable application claims without retaining mutability."""
         return cls(
@@ -117,6 +128,7 @@ class IdentityContext:
             tenant_id=tenant_id,
             acl_groups=tuple(acl_groups),
             allowed_classifications=tuple(allowed_classifications),
+            roles=tuple(roles),
         )
 
 

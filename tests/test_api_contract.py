@@ -281,6 +281,37 @@ class ApiHealthTests(unittest.TestCase):
             response = client.get("/health/live")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "ok")
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
+
+    def test_untrusted_host_is_rejected_with_correlation_headers(self) -> None:
+        with _client(_Service()) as client:
+            response = client.get(
+                "/health/live",
+                headers={"Host": "attacker.example.test"},
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(response.headers["X-Request-ID"].startswith("req-"))
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+
+    def test_production_responses_require_https_for_future_requests(self) -> None:
+        settings = ApiSettings(
+            environment="production",
+            default_search_mode="keyword",
+            allowed_search_modes=("keyword",),
+            identity_mode="disabled",
+            max_query_chars=100,
+            max_conversation_id_chars=32,
+            max_top_k=8,
+            trusted_hosts=("testserver",),
+        )
+        with _client(_Service(), settings=settings) as client:
+            response = client.get("/health/live")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("max-age=31536000", response.headers["Strict-Transport-Security"])
+        self.assertIn("default-src 'none'", response.headers["Content-Security-Policy"])
 
     def test_readiness_requires_key_identity_and_retriever(self) -> None:
         with patch.dict("os.environ", {"OPENAI_API_KEY": "test-placeholder"}):
@@ -306,6 +337,31 @@ class ApiHealthTests(unittest.TestCase):
                 max_query_chars=100,
                 max_conversation_id_chars=32,
                 max_top_k=8,
+            )
+
+    def test_protected_production_runtime_requires_oidc(self) -> None:
+        with self.assertRaises(ValueError):
+            ApiSettings(
+                environment="production",
+                default_search_mode="enterprise",
+                allowed_search_modes=("enterprise",),
+                identity_mode="disabled",
+                max_query_chars=100,
+                max_conversation_id_chars=32,
+                max_top_k=8,
+            )
+
+    def test_production_rejects_an_unbounded_host_allowlist(self) -> None:
+        with self.assertRaises(ValueError):
+            ApiSettings(
+                environment="production",
+                default_search_mode="keyword",
+                allowed_search_modes=("keyword",),
+                identity_mode="disabled",
+                max_query_chars=100,
+                max_conversation_id_chars=32,
+                max_top_k=8,
+                trusted_hosts=("*",),
             )
 
 

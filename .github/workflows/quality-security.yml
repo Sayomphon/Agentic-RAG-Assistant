@@ -1,0 +1,67 @@
+name: quality-security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Create isolated Python environment
+        run: python3 -m venv venv
+
+      - name: Install pinned runtime and security tools
+        run: venv/bin/python -m pip install --requirement requirements-security.txt
+
+      - name: Verify contracts and regressions
+        env:
+          SEARCH_MODE: keyword
+        run: |
+          venv/bin/python -m unittest discover -s tests -v
+          venv/bin/python -m src.evaluation.regression
+          venv/bin/python -m src.evaluation.enterprise_phase2
+          venv/bin/python -m compileall -q src tests main.py app.py scripts
+          venv/bin/python -m pip check
+
+      - name: Verify immutable release and tracked-tree secrets
+        run: |
+          venv/bin/python scripts/verify_frozen_release.py
+          venv/bin/python scripts/security_scan.py
+
+      - name: Audit dependencies and generate CycloneDX SBOM
+        run: |
+          mkdir -p .cache/security
+          venv/bin/python -m pip_audit --local \
+            --cache-dir .cache/security/pip-audit \
+            --progress-spinner off
+          venv/bin/cyclonedx-py requirements requirements.txt \
+            --output-format JSON \
+            --output-file .cache/security/sbom.cdx.json
+
+      - name: Validate deployment configuration
+        env:
+          API_TRUSTED_HOSTS: rag.example.invalid
+          OIDC_ISSUER: https://identity.example.invalid
+          OIDC_AUDIENCE: api://agentic-rag
+          OIDC_JWKS_URL: https://identity.example.invalid/keys
+          OIDC_TENANT_MAPPINGS: external=internal
+          OIDC_ROLE_MAPPINGS: ingestor=rag_ingestor
+          OPENAI_SECRET_SOURCE: /dev/null
+          QDRANT_SECRET_SOURCE: /dev/null
+          QDRANT_API_KEY: validation-placeholder
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.yml \
+            -f deploy/compose/docker-compose.production.yml config --quiet

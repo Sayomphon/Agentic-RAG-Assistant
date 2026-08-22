@@ -43,11 +43,13 @@ class IdentityContextTests(unittest.TestCase):
         identity = _identity(
             acl_groups=(" พนักงาน ", "HR  Managers", "hr managers"),
             allowed_classifications=("PUBLIC", " internal "),
+            roles=(" RAG_INGESTOR ", "rag_ingestor"),
         )
         self.assertEqual(identity.user_id, "employee-001")
         self.assertEqual(identity.tenant_id, "tenant-a")
         self.assertEqual(identity.acl_groups, ("hr managers", "พนักงาน"))
         self.assertEqual(identity.allowed_classifications, ("internal", "public"))
+        self.assertEqual(identity.roles, ("rag_ingestor",))
         self.assertIsInstance(hash(identity), int)
 
     def test_identity_rejects_blank_malformed_or_empty_required_claims(self) -> None:

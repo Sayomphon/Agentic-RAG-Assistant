@@ -14,14 +14,13 @@ the graph. Run with:  streamlit run app.py
 from __future__ import annotations
 
 import html
-import os
 import time
 
 import streamlit as st
 
 from src.agents.reporter import NOT_FOUND_SENTENCE
 from src.application import QueryCommand, build_application_service
-from src.config import MODEL_NAME, SEARCH_MODE, TOP_K
+from src.config import MODEL_NAME, SEARCH_MODE, TOP_K, openai_credential_configured
 from src.security import configured_poc_identity
 
 st.set_page_config(
@@ -439,7 +438,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-if not os.getenv("OPENAI_API_KEY"):
+if not openai_credential_configured():
     st.error(
         "**`OPENAI_API_KEY` is not set — both agents need the OpenAI API.**\n\n"
         "1. `cp .env.example .env`\n"

@@ -31,6 +31,7 @@ from src.config import (
     EMBEDDING_CACHE_DIR,
     EMBEDDING_MODEL,
     MIN_COSINE,
+    openai_api_key,
 )
 from src.retrievers.base import Chunk, Retriever, ScoredChunk
 
@@ -92,6 +93,7 @@ def _build_client() -> OpenAI:
     """
     try:
         return OpenAI(
+            api_key=openai_api_key(),
             timeout=API_EMBEDDING_TIMEOUT_SECONDS,
             max_retries=API_PROVIDER_MAX_RETRIES,
         )

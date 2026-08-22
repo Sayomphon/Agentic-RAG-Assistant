@@ -14,12 +14,19 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
+from src.security.secrets import load_secret
+
 load_dotenv()
+
+
+def openai_api_key() -> str | None:
+    """Return the OpenAI credential from env or a mounted secret file."""
+    return load_secret("OPENAI_API_KEY")
 
 
 def openai_credential_configured() -> bool:
     """Return whether a non-blank OpenAI credential is configured."""
-    return bool(os.getenv("OPENAI_API_KEY", "").strip())
+    return openai_api_key() is not None
 
 
 def _env_bool(name: str, default: bool) -> bool:
@@ -134,6 +141,31 @@ def _env_csv(
     if not values or any(not value for value in values):
         raise ValueError(f"{name} must contain comma-separated non-empty values.")
     return values
+
+
+def _env_mapping(
+    name: str,
+    default: str = "",
+    *,
+    allow_empty: bool = False,
+) -> tuple[tuple[str, str], ...]:
+    """Read a deterministic ``external=internal`` claim mapping."""
+    raw = os.getenv(name, default).strip()
+    if not raw and allow_empty:
+        return ()
+    entries: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for item in raw.split(","):
+        source, separator, target = item.partition("=")
+        source = source.strip()
+        target = target.strip()
+        if not separator or not source or not target or source in seen:
+            raise ValueError(
+                f"{name} must contain unique comma-separated external=internal pairs."
+            )
+        seen.add(source)
+        entries.append((source, target))
+    return tuple(entries)
 
 
 @dataclass(frozen=True)
@@ -277,9 +309,23 @@ EMBEDDING_VERSION: str = os.getenv("EMBEDDING_VERSION", "v1")
 # Enterprise Phase 1 — Qdrant and incremental ingestion. Qdrant remains
 # opt-in; importing/running keyword mode does not import its client library.
 QDRANT_URL: str = os.getenv("QDRANT_URL", "http://localhost:6333")
-QDRANT_API_KEY: str | None = os.getenv("QDRANT_API_KEY") or None
+QDRANT_API_KEY: str | None = load_secret("QDRANT_API_KEY")
 QDRANT_COLLECTION: str = os.getenv("QDRANT_COLLECTION", "enterprise_kb_v1")
 QDRANT_TIMEOUT_SECONDS: float = _env_positive_float("QDRANT_TIMEOUT_SECONDS", 5.0)
+QDRANT_SNAPSHOT_DIR: str = os.getenv(
+    "QDRANT_SNAPSHOT_DIR",
+    ".cache/operations/qdrant_snapshots",
+).strip()
+if not QDRANT_SNAPSHOT_DIR:
+    raise ValueError("QDRANT_SNAPSHOT_DIR must not be blank.")
+QDRANT_SNAPSHOT_MAX_BYTES: int = _env_positive_int(
+    "QDRANT_SNAPSHOT_MAX_BYTES",
+    20 * 1024 * 1024 * 1024,
+)
+QDRANT_SNAPSHOT_TIMEOUT_SECONDS: float = _env_positive_float(
+    "QDRANT_SNAPSHOT_TIMEOUT_SECONDS",
+    300.0,
+)
 QDRANT_MAX_RETRIES: int = _env_non_negative_int("QDRANT_MAX_RETRIES", 2)
 QDRANT_RETRY_BASE_SECONDS: float = _env_positive_float(
     "QDRANT_RETRY_BASE_SECONDS",
@@ -362,6 +408,15 @@ INGESTION_DELETE_MODE: str = _env_choice(
     "INGESTION_DELETE_MODE",
     "tombstone",
     frozenset({"tombstone", "hard"}),
+)
+INGESTION_PROMPT_INJECTION_POLICY: str = _env_choice(
+    "INGESTION_PROMPT_INJECTION_POLICY",
+    "audit",
+    frozenset({"off", "audit", "block"}),
+)
+INGESTION_SECURITY_SCAN_MAX_CHARS: int = _env_positive_int(
+    "INGESTION_SECURITY_SCAN_MAX_CHARS",
+    200_000,
 )
 CHUNKING_VERSION: str = os.getenv("CHUNKING_VERSION", "section-v1").strip()
 if not CHUNKING_VERSION:
@@ -478,6 +533,10 @@ API_HOST: str = os.getenv("API_HOST", "127.0.0.1").strip()
 if not API_HOST:
     raise ValueError("API_HOST must not be blank.")
 API_PORT: int = _env_positive_int("API_PORT", 8000)
+API_TRUSTED_HOSTS: tuple[str, ...] = _env_csv(
+    "API_TRUSTED_HOSTS",
+    "localhost,127.0.0.1,testserver",
+)
 API_DEFAULT_SEARCH_MODE: str = _env_choice(
     "API_DEFAULT_SEARCH_MODE",
     "enterprise",
@@ -522,12 +581,91 @@ if API_DEFAULT_SEARCH_MODE not in API_ALLOWED_SEARCH_MODES:
 API_IDENTITY_MODE: str = _env_choice(
     "API_IDENTITY_MODE",
     "development_fixture" if API_ENVIRONMENT == "development" else "disabled",
-    frozenset({"development_fixture", "disabled"}),
+    frozenset({"development_fixture", "disabled", "oidc"}),
 )
 if API_IDENTITY_MODE == "development_fixture" and API_ENVIRONMENT != "development":
     raise ValueError(
         "API_IDENTITY_MODE=development_fixture is allowed only in development."
     )
+if (
+    API_ENVIRONMENT != "development"
+    and "enterprise" in API_ALLOWED_SEARCH_MODES
+    and API_IDENTITY_MODE != "oidc"
+):
+    raise ValueError(
+        "Protected staging/production API modes require API_IDENTITY_MODE=oidc."
+    )
+
+# Enterprise Phase 5 — OIDC access-token validation and claim mapping. Blank
+# values remain import-safe for development; OIDC mode validates every required
+# setting below before the API starts.
+OIDC_ISSUER: str = os.getenv("OIDC_ISSUER", "").strip()
+OIDC_AUDIENCE: str = os.getenv("OIDC_AUDIENCE", "").strip()
+OIDC_JWKS_URL: str = os.getenv("OIDC_JWKS_URL", "").strip()
+OIDC_ALGORITHMS: tuple[str, ...] = _env_csv("OIDC_ALGORITHMS", "RS256")
+OIDC_USER_CLAIM: str = os.getenv("OIDC_USER_CLAIM", "sub").strip()
+OIDC_TENANT_CLAIM: str = os.getenv("OIDC_TENANT_CLAIM", "tid").strip()
+OIDC_GROUPS_CLAIM: str = os.getenv("OIDC_GROUPS_CLAIM", "groups").strip()
+OIDC_ROLES_CLAIM: str = os.getenv("OIDC_ROLES_CLAIM", "roles").strip()
+OIDC_TENANT_MAPPINGS: tuple[tuple[str, str], ...] = _env_mapping(
+    "OIDC_TENANT_MAPPINGS",
+    allow_empty=True,
+)
+OIDC_GROUP_MAPPINGS: tuple[tuple[str, str], ...] = _env_mapping(
+    "OIDC_GROUP_MAPPINGS",
+    allow_empty=True,
+)
+OIDC_ROLE_MAPPINGS: tuple[tuple[str, str], ...] = _env_mapping(
+    "OIDC_ROLE_MAPPINGS",
+    allow_empty=True,
+)
+OIDC_ALLOWED_CLASSIFICATIONS: tuple[str, ...] = _env_csv(
+    "OIDC_ALLOWED_CLASSIFICATIONS",
+    "public,internal",
+)
+OIDC_AUTHORIZED_PARTIES: tuple[str, ...] = _env_csv(
+    "OIDC_AUTHORIZED_PARTIES",
+    "",
+    allow_empty=True,
+)
+OIDC_CLOCK_SKEW_SECONDS: int = _env_non_negative_int(
+    "OIDC_CLOCK_SKEW_SECONDS",
+    60,
+)
+OIDC_MAX_TOKEN_AGE_SECONDS: int = _env_positive_int(
+    "OIDC_MAX_TOKEN_AGE_SECONDS",
+    3_600,
+)
+OIDC_MAX_TOKEN_CHARS: int = _env_positive_int("OIDC_MAX_TOKEN_CHARS", 16_384)
+OIDC_JWKS_TIMEOUT_SECONDS: float = _env_positive_float(
+    "OIDC_JWKS_TIMEOUT_SECONDS",
+    5.0,
+)
+OIDC_JWKS_CACHE_SECONDS: int = _env_positive_int(
+    "OIDC_JWKS_CACHE_SECONDS",
+    300,
+)
+if API_IDENTITY_MODE == "oidc":
+    required_oidc_values = {
+        "OIDC_ISSUER": OIDC_ISSUER,
+        "OIDC_AUDIENCE": OIDC_AUDIENCE,
+        "OIDC_JWKS_URL": OIDC_JWKS_URL,
+        "OIDC_USER_CLAIM": OIDC_USER_CLAIM,
+        "OIDC_TENANT_CLAIM": OIDC_TENANT_CLAIM,
+        "OIDC_GROUPS_CLAIM": OIDC_GROUPS_CLAIM,
+        "OIDC_ROLES_CLAIM": OIDC_ROLES_CLAIM,
+    }
+    missing_oidc = sorted(
+        name for name, value in required_oidc_values.items() if not value
+    )
+    if missing_oidc or not OIDC_TENANT_MAPPINGS:
+        names = ", ".join(
+            [
+                *missing_oidc,
+                *([] if OIDC_TENANT_MAPPINGS else ["OIDC_TENANT_MAPPINGS"]),
+            ]
+        )
+        raise ValueError(f"OIDC mode requires configured values: {names}.")
 API_MAX_QUERY_CHARS: int = _env_positive_int("API_MAX_QUERY_CHARS", 4_000)
 API_MAX_CONVERSATION_ID_CHARS: int = _env_positive_int(
     "API_MAX_CONVERSATION_ID_CHARS",
@@ -620,6 +758,11 @@ if not API_INGESTION_CLASSIFICATION:
 API_INGESTION_ACL_GROUPS: tuple[str, ...] = _env_csv(
     "API_INGESTION_ACL_GROUPS",
     "employee",
+    allow_empty=True,
+)
+API_INGESTION_REQUIRED_ROLES: tuple[str, ...] = _env_csv(
+    "API_INGESTION_REQUIRED_ROLES",
+    "rag_ingestor" if API_IDENTITY_MODE == "oidc" else "",
     allow_empty=True,
 )
 

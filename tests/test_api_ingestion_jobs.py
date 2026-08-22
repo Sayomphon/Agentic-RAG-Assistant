@@ -7,6 +7,7 @@ import tempfile
 import threading
 import time
 import unittest
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,13 +28,18 @@ from src.ingestion.pipeline import IngestionReport
 from src.security import IdentityContext
 
 
-def _identity(*, user_id: str = "employee-001") -> IdentityContext:
+def _identity(
+    *,
+    user_id: str = "employee-001",
+    roles: tuple[str, ...] = (),
+) -> IdentityContext:
     """Return one trusted ingestion identity."""
     return IdentityContext.from_claims(
         user_id=user_id,
         tenant_id="siam-innovate",
         acl_groups=("employee",),
         allowed_classifications=("public", "internal"),
+        roles=roles,
     )
 
 
@@ -119,9 +125,14 @@ class _MutableIdentityProvider:
     def __init__(self, identity: IdentityContext | None) -> None:
         self.identity = identity
 
-    def resolve(self) -> IdentityContext | None:
+    def resolve(self, request=None) -> IdentityContext | None:
         """Return the currently selected trusted identity."""
+        del request
         return self.identity
+
+    def ready(self) -> bool:
+        """Return whether the mutable provider currently has an identity."""
+        return self.identity is not None
 
 
 def _manager(
@@ -297,6 +308,44 @@ class IngestionJobManagerTests(unittest.TestCase):
 
 class IngestionApiTests(unittest.TestCase):
     """Pin trusted identity, strict body and submit/status endpoint behavior."""
+
+    def test_ingestion_requires_a_server_mapped_role(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "knowledge.txt").write_text(
+                "--- Policy ---\nBody",
+                encoding="utf-8",
+            )
+            manager = _manager(root, _Worker())
+            settings = replace(
+                _settings(),
+                ingestion_required_roles=("rag_ingestor",),
+            )
+            provider = _MutableIdentityProvider(_identity())
+            app = create_app(
+                service=_UnusedQueryService(),  # type: ignore[arg-type]
+                identity_provider=provider,
+                settings=settings,
+                ingestion_jobs=manager,
+            )
+            with TestClient(app, raise_server_exceptions=False) as client:
+                denied = client.post(
+                    "/v1/ingestion/jobs",
+                    json={"source": "knowledge.txt", "dry_run": True},
+                )
+                self.assertEqual(denied.status_code, 403)
+                self.assertEqual(
+                    denied.json()["error"]["code"],
+                    "AUTHORIZATION_DENIED",
+                )
+                self.assertEqual(manager.store.list_job_ids(), ())
+                provider.identity = _identity(roles=("rag_ingestor",))
+                allowed = client.post(
+                    "/v1/ingestion/jobs",
+                    json={"source": "knowledge.txt", "dry_run": True},
+                )
+                self.assertEqual(allowed.status_code, 202)
+                _wait_terminal(manager, allowed.json()["job_id"])
 
     def test_submit_and_get_use_trusted_tenant(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
