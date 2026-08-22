@@ -399,7 +399,8 @@ docker compose up --build api
 curl --fail http://127.0.0.1:8000/health/live
 ```
 
-The image runs as UID/GID `10001`, uses a read-only root filesystem, drops all
+The image runs as UID/GID `10001`, uses a read-only root filesystem, routes PyThaiNLP
+runtime data to the writable `/app/.cache/pythainlp` volume in offline mode, drops all
 Linux capabilities, mounts only the API cache as writable storage, contains no
 `.env`, and binds the host port to localhost. This is a single-replica Phase 3
 runtime: rate/circuit/job state is process-local, and Phase 2 authorized lexical
@@ -453,14 +454,17 @@ SEARCH_MODE=keyword venv/bin/python -m src.evaluation.continuous
 The 120-case catalog validates global ID/query uniqueness and Thai/mixed,
 negative, multi-section, access-denied, temporal/deleted, adversarial, and
 cross-tenant coverage. Published JSON/Markdown is aggregate-only. The command
-returns non-zero on Recall/MRR/precision/not-found/citation, ACL, cross-tenant,
-or prompt-injection-guard regression. To write a versioned evidence pair once:
+returns non-zero on Recall/MRR/nDCG/precision/not-found/citation, ACL,
+cross-tenant, or prompt-injection-guard regression. To write a versioned
+evidence pair once:
 
 ```bash
 SEARCH_MODE=keyword venv/bin/python -m src.evaluation.continuous \
-  --output-dir .cache/evaluation/phase4-v1
+  --output-dir .cache/evaluation/phase4-v2
 ```
 
+The reviewed provider-free v2 result is archived as
+[`enterprise_phase4_continuous_v2.md`](artifacts/evaluation/enterprise_phase4_continuous_v2.md).
 The writer refuses overwrite. Provider/model-based evaluation remains a
 separate explicit workflow and must use the existing query/answer/snippet
 data-boundary approval flags; the presence of `OPENAI_API_KEY` never enables it.
@@ -514,8 +518,8 @@ venv/bin/python scripts/verify_frozen_release.py
 ```
 
 Production approval remains blocked until the real IdP/KMS/TLS/network, Phase 4
-live-stack observability verification, encrypted restore drill with approved RPO/RTO
-and representative load/rollback evidence pass. See the
+model/Human evaluation and representative SLO gates, encrypted restore drill with
+approved RPO/RTO, and representative load/rollback evidence pass. See the
 [`Phase 5 plan`](docs/plans/enterprise/PHASE_5_ENTERPRISE_HARDENING_PLAN.md) and
 [`machine-readable readiness record`](docs/operations/PHASE5_RELEASE_READINESS.json).
 

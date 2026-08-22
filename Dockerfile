@@ -15,6 +15,9 @@ COPY requirements.txt /app/requirements.txt
 RUN python -m pip install pip==26.2 setuptools==83.0.0 \
     && python -m pip install --requirement /app/requirements.txt
 
+ENV PYTHAINLP_DATA=/app/.cache/pythainlp \
+    PYTHAINLP_OFFLINE=1
+
 COPY --chown=10001:10001 src /app/src
 COPY --chown=10001:10001 knowledge_base.txt /app/knowledge_base.txt
 RUN mkdir -p /app/.cache && chown -R 10001:10001 /app/.cache

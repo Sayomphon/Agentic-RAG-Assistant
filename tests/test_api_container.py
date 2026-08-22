@@ -37,6 +37,18 @@ class ApiContainerTests(unittest.TestCase):
         self.assertIn("cap_drop:", self.compose)
         self.assertIn("- ALL", self.compose)
 
+    def test_compose_allows_the_internal_prometheus_scrape_host(self) -> None:
+        self.assertIn(
+            "API_TRUSTED_HOSTS: "
+            "${API_TRUSTED_HOSTS:-localhost,127.0.0.1,testserver,api}",
+            self.compose,
+        )
+
+    def test_language_runtime_uses_the_existing_writable_cache_boundary(self) -> None:
+        self.assertIn("PYTHAINLP_DATA=/app/.cache/pythainlp", self.dockerfile)
+        self.assertIn("PYTHAINLP_OFFLINE=1", self.dockerfile)
+        self.assertIn("api_cache:/app/.cache", self.compose)
+
     def test_api_dependencies_are_directly_pinned(self) -> None:
         self.assertIn("fastapi==0.141.1", self.requirements)
         self.assertIn("uvicorn==0.52.2", self.requirements)

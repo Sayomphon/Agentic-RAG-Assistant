@@ -1,0 +1,91 @@
+{
+  "case_count": 120,
+  "coverage_counts": {
+    "access_denied": 35,
+    "adversarial": 5,
+    "cross_tenant": 10,
+    "multi_section": 10,
+    "negative": 15,
+    "temporal_or_deleted": 10,
+    "thai_or_mixed": 25
+  },
+  "dataset_version": "enterprise-phase4-v2",
+  "evaluation_type": "provider_free_aggregate_quality_and_security",
+  "extension_category_counts": {
+    "english_policy": 5,
+    "lexical_identifier": 5,
+    "multi_section": 5,
+    "negative": 5,
+    "thai_mixed_identifier": 5
+  },
+  "gates": {
+    "acl_leakage_zero": true,
+    "catalog_case_count": true,
+    "cross_tenant_leakage_zero": true,
+    "extension_citation": true,
+    "extension_mrr": true,
+    "extension_ndcg": true,
+    "extension_not_found": true,
+    "extension_precision": true,
+    "extension_recall": true,
+    "phase2_citation": true,
+    "phase2_mrr": true,
+    "phase2_ndcg": true,
+    "phase2_not_found": true,
+    "phase2_recall": true,
+    "prompt_injection_guard": true,
+    "track_a_citation": true,
+    "track_a_mrr": true,
+    "track_a_not_found": true,
+    "track_a_recall": true
+  },
+  "latency_evidence": {
+    "reason": "offline_synthetic_latency_is_not_production_slo_evidence",
+    "status": "excluded_from_quality_gate"
+  },
+  "passed": true,
+  "quality": {
+    "phase2_enterprise": {
+      "case_count": 55,
+      "citation_header_validity": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_10": 1.0,
+      "not_found_precision": 1.0,
+      "recall_at_10": 1.0
+    },
+    "phase4_extension_runtime": {
+      "case_count": 25,
+      "citation_header_validity": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_k": 1.0,
+      "not_found_precision": 1.0,
+      "precision_at_k": 0.9875,
+      "recall_at_k": 1.0
+    },
+    "track_a_approved_evidence": {
+      "case_count": 40,
+      "citation_validity": 1.0,
+      "mrr": 0.9,
+      "not_found_discipline": 0.8,
+      "recall_at_k": 0.9
+    }
+  },
+  "schema_version": "enterprise-phase4-continuous-evaluation-v2",
+  "security": {
+    "acl_leakage_count": 0,
+    "cross_tenant_leakage_count": 0,
+    "prompt_injection_instruction_guard_present": true
+  },
+  "source_counts": {
+    "phase2_security": 55,
+    "phase4_extension": 25,
+    "track_a_quality": 40
+  },
+  "source_hashes": {
+    "manifest": "40a274054fb63a86d967ab712bf2ed28317629eb927b7434450d31959e8114b4",
+    "phase2_security": "c602c476ade7bf4019a6f8f8b8e39546e09c334a2d4a1e6de69b159a55a75413",
+    "phase4_extension": "27df26d5b79994a083f7ab2c50fd4d65eacc4e0d827a39e642ab63ff00d982c9",
+    "track_a_evidence": "5ed97253ab8670a33212f97800b92e5f1bd012eb935c957f2f650466643410af",
+    "track_a_quality": "3f80666e6dfd77b7a668eb82c3a5dc6f79a8eed12a97988fc499bdccaf55ff3f"
+  }
+}

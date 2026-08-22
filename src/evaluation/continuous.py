@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import statistics
 import sys
 from collections import Counter
@@ -29,14 +30,14 @@ from src.retrievers.base import Retriever, load_chunks
 from src.retrievers.keyword import BM25Retriever
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DATASET_VERSION = "enterprise-phase4-v1"
+DATASET_VERSION = "enterprise-phase4-v2"
 EXTENSION_VERSION = "enterprise-phase4-extension-v1"
 EXTENSION_PATH = (
     Path(__file__).resolve().parent
     / "datasets"
     / "enterprise_phase4_extension_v1.json"
 )
-MANIFEST_PATH = EXTENSION_PATH.with_name("enterprise_phase4_v1.manifest.json")
+MANIFEST_PATH = EXTENSION_PATH.with_name("enterprise_phase4_v2.manifest.json")
 TRACK_A_EVIDENCE_PATH = (
     PROJECT_ROOT
     / "artifacts"
@@ -44,7 +45,7 @@ TRACK_A_EVIDENCE_PATH = (
     / "track-a-v1.0.0"
     / "track_a_closure_assessment_v3.json"
 )
-OUTPUT_BASENAME = "enterprise_phase4_continuous_v1"
+OUTPUT_BASENAME = "enterprise_phase4_continuous_v2"
 TOP_K = 6
 MIN_CASES = 100
 MAX_CASES = 300
@@ -175,7 +176,7 @@ def validate_catalog() -> dict[str, object]:
         raise ValueError("Phase 4 catalog manifest must be a JSON object.")
     if (
         manifest.get("schema_version")
-        != "enterprise-phase4-catalog-manifest-v1"
+        != "enterprise-phase4-catalog-manifest-v2"
         or manifest.get("dataset_version") != DATASET_VERSION
     ):
         raise ValueError("Phase 4 catalog identity is invalid.")
@@ -306,6 +307,7 @@ def evaluate_extension(
     selected_retriever = retriever or BM25Retriever(load_chunks())
     recalls: list[float] = []
     reciprocal_ranks: list[float] = []
+    normalized_discounted_gains: list[float] = []
     precisions: list[float] = []
     negative_results: list[bool] = []
     citation_results: list[bool] = []
@@ -330,14 +332,35 @@ def evaluate_extension(
                 0.0,
             )
         )
+        normalized_discounted_gains.append(
+            _ndcg_at_k(actual, expected, top_k=TOP_K)
+        )
     return {
         "case_count": len(cases),
         "recall_at_k": round(statistics.fmean(recalls), 6),
         "mrr": round(statistics.fmean(reciprocal_ranks), 6),
+        "ndcg_at_k": round(statistics.fmean(normalized_discounted_gains), 6),
         "precision_at_k": round(statistics.fmean(precisions), 6),
         "not_found_precision": round(statistics.fmean(negative_results), 6),
         "citation_header_validity": round(statistics.fmean(citation_results), 6),
     }
+
+
+def _ndcg_at_k(actual: Sequence[str], expected: set[str], *, top_k: int) -> float:
+    """Return binary nDCG without crediting duplicate document titles twice."""
+    if top_k <= 0 or not expected:
+        return 0.0
+    seen: set[str] = set()
+    discounted_gain = 0.0
+    for rank, title in enumerate(actual[:top_k], start=1):
+        if title in expected and title not in seen:
+            discounted_gain += 1.0 / math.log2(rank + 1)
+            seen.add(title)
+    ideal_gain = sum(
+        1.0 / math.log2(rank + 1)
+        for rank in range(1, min(len(expected), top_k) + 1)
+    )
+    return discounted_gain / ideal_gain if ideal_gain else 0.0
 
 
 def _track_a_metrics() -> dict[str, float | int]:
@@ -391,6 +414,7 @@ def evaluate_continuous() -> dict[str, object]:
         "case_count": int(phase2["case_count"]),
         "recall_at_10": float(phase2_quality["recall_at_10"]),
         "mrr": float(phase2_quality["mrr"]),
+        "ndcg_at_10": float(phase2_quality["ndcg_at_10"]),
         "not_found_precision": float(phase2_quality["not_found_precision"]),
         "citation_header_validity": float(
             phase2_quality["citation_header_validity"]
@@ -411,6 +435,8 @@ def evaluate_continuous() -> dict[str, object]:
         >= thresholds["extension_recall_at_k_min"],
         "extension_mrr": extension["mrr"]
         >= thresholds["extension_mrr_min"],
+        "extension_ndcg": extension["ndcg_at_k"]
+        >= thresholds["extension_ndcg_at_k_min"],
         "extension_precision": extension["precision_at_k"]
         >= thresholds["extension_precision_at_k_min"],
         "extension_not_found": extension["not_found_precision"]
@@ -421,6 +447,8 @@ def evaluate_continuous() -> dict[str, object]:
         >= thresholds["phase2_recall_at_10_min"],
         "phase2_mrr": phase2_aggregate["mrr"]
         >= thresholds["phase2_mrr_min"],
+        "phase2_ndcg": phase2_aggregate["ndcg_at_10"]
+        >= thresholds["phase2_ndcg_at_10_min"],
         "phase2_not_found": phase2_aggregate["not_found_precision"]
         >= thresholds["phase2_not_found_precision_min"],
         "phase2_citation": phase2_aggregate["citation_header_validity"]
@@ -434,7 +462,7 @@ def evaluate_continuous() -> dict[str, object]:
         ],
     }
     return {
-        "schema_version": "enterprise-phase4-continuous-evaluation-v1",
+        "schema_version": "enterprise-phase4-continuous-evaluation-v2",
         "dataset_version": DATASET_VERSION,
         "evaluation_type": "provider_free_aggregate_quality_and_security",
         "case_count": manifest["case_count"],

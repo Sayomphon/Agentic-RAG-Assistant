@@ -14,6 +14,10 @@ configuration, and documentation remain easy to scan.
   ACL/leakage evidence. `enterprise_phase2_project_corpus_v1.*` is the
   separately versioned server-backed real-embedding/Primary-reranker evidence;
   it does not claim production business acceptance.
+- `evaluation/enterprise_phase4_continuous_v2.*` is provider-free,
+  aggregate-only gap-closure evidence for the 120-case catalog. It adds the
+  blocking `nDCG@6` gate and does not claim live-stack, model/Human-review,
+  representative-latency or production approval evidence.
 - Phase 4's source-of-truth catalog and extension live under
   `src/evaluation/datasets/`. Provider-free generated reports are written only
   to an explicit output directory and are not release evidence until reviewed

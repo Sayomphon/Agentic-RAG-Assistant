@@ -431,7 +431,9 @@ Phase 4 is complete only when:
 ## 10. Completion Record
 
 **Implementation result:** `COMPLETE`
-**Verification result:** `PASS_WITH_CONDITIONAL_LIVE_STACK_EVIDENCE`
+**Verification result:** `PASS_WITH_DEFERRED_REPRESENTATIVE_GATES` — the local live
+stack is verified; model-based evaluation, Human business review, representative SLO
+and production feedback promotion remain deferred.
 
 Execution completed from starting commit
 `cc013521521f54233a8986094a82cff189a8fe47` on 2026-08-22.
@@ -470,3 +472,52 @@ was not running (`~/.docker/run/docker.sock` absent). Collector export, Promethe
 scrape, Tempo lookup and Grafana rendering therefore remain conditional runtime
 proof and are not represented as completed. No OpenAI/provider call or
 query/corpus/answer transfer was used for Phase 4 verification.
+
+This paragraph records the original verification environment. Section 12 closes the
+local live-stack condition with later runtime evidence.
+
+## 11. Continuous Evaluation v2 Gap Closure (2026-08-22)
+
+Independent review พบว่า catalog v1 วัด Recall, MRR, Precision, not-found และ
+citation แล้ว แต่ยังไม่วัด `nDCG@K` ตาม parent plan P4-07 จึงเพิ่มแบบ additive:
+
+- คง `enterprise_phase4_v1.manifest.json` และ source datasets เดิมแบบ immutable
+- เพิ่ม `enterprise-phase4-v2` ที่อ้าง 120 cases และ source hashes ชุดเดิม
+- เพิ่ม binary `nDCG@6` ที่ไม่ให้ credit ซ้ำกับ duplicate document title
+- baseline ที่วัดได้ = 1.0 และ blocking floor = 0.95
+- เพิ่ม regression test ที่พิสูจน์ว่า nDCG ต่ำกว่า floor ทำให้ gate fail
+- archive ผล provider-free, aggregate-only ที่
+  `artifacts/evaluation/enterprise_phase4_continuous_v2.{json,md}`
+
+ผล focused verification: Phase 4 evaluation tests 9/9 passed และ continuous v2
+ผ่าน 19/19 gates โดย extension `nDCG@6 = 1.0` และ protected Phase 2
+`nDCG@10 = 1.0` ไม่มี query, answer, snippet หรือ business identity ใน published
+report Synthetic latency ยังคงถูก exclude จาก Production SLO และ live
+Collector/Prometheus/Tempo/Grafana proof is recorded separately in Section 12.
+
+## 12. Live Observability Stack Verification (2026-08-22)
+
+The opt-in Compose profile was started with OTLP enabled. Verification used only
+content-free health traffic:
+
+- API exported trace `b1b899e57b4d94bc6c03bcf679ee87bd` to Collector; Tempo
+  `/api/traces/{trace_id}` returned HTTP 200 with service
+  `enterprise-agentic-rag` and span `http.request`
+- Collector reported the OTLP receiver and trace pipeline ready with no export error
+- Prometheus target `agentic-rag-api` reported `health=up`, empty `lastError`, and
+  `up{job="agentic-rag-api"}=1`
+- Grafana 13.1.0 reported database health `ok`; Prometheus and Tempo datasources were
+  provisioned read-only
+- Grafana API and rendered UI loaded all four provisioned dashboards: Service Health
+  (4 panels), Retrieval Quality Proxy (3), Cost (2), and Ingestion (3), with no panel,
+  datasource or render error
+
+Live verification exposed Prometheus receiving HTTP 400 because Compose DNS host
+`api` was absent from the API trusted-host allowlist. Compose now allowlists that exact
+internal hostname without using a wildcard, and a regression test pins the boundary.
+Collector 0.156.0 also warns that exporter alias `otlp` is deprecated in favor of
+`otlp_grpc`; this is a non-blocking cleanup item because trace export succeeded.
+
+No business query, corpus, snippet, answer, identity, embedding or provider request was
+sent during this verification. `No data` on traffic-dependent panels is expected until
+representative traffic exists and is not counted as a rendering failure.
