@@ -21,6 +21,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from src.agents import get_llm
 from src.config import API_RETRIEVAL_LLM_TIMEOUT_SECONDS, SEARCH_MODE, TOP_K
 from src.retrievers.context import ContextBuilder
+from src.observability.tracing import record_token_usage
 from src.tools.retrieval import has_english_search_terms, search_knowledge_base
 from src.security import IdentityContext
 
@@ -120,6 +121,7 @@ def retriever_node(state: PipelineState) -> dict[str, object]:
                 HumanMessage(content=state["query"]),
             ]
         )
+        record_token_usage(ai_msg, component="retrieval_llm")
         if not ai_msg.tool_calls:
             return _no_evidence(state, attempts)
         # Only the first call runs, and only if it names the bound tool —

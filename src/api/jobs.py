@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import json
 import os
 import re
@@ -23,6 +24,7 @@ from src.ingestion.pipeline import (
     run_ingestion,
 )
 from src.ingestion.qdrant_store import QdrantStore, build_qdrant_client
+from src.observability.tracing import current_tracing
 from src.retrievers.base import load_chunks
 
 INGESTION_JOB_CONFIG_VERSION = "phase3-ingestion-job-v1"
@@ -418,7 +420,8 @@ class IngestionJobManager:
         try:
             self.store.save(job)
             self._metrics.increment("ingestion_submitted_total")
-            self._executor.submit(self._run, job)
+            worker_context = contextvars.copy_context()
+            self._executor.submit(worker_context.run, self._run, job)
         except Exception:
             self._capacity.release()
             raise
@@ -457,42 +460,89 @@ class IngestionJobManager:
 
     def _run(self, job: IngestionJob) -> None:
         """Execute one submitted job and persist a terminal sanitized state."""
+        tracing = current_tracing()
         try:
-            running = replace(job, status="running", started_at=self._now())
-            self.store.save(running)
-            try:
-                report = self._worker(running)
-            except Exception as exc:
-                failed = replace(
+            with tracing.span(
+                "rag.ingestion.job",
+                attributes={
+                    "rag.config_version": job.config_version,
+                    "rag.dry_run": job.dry_run,
+                },
+            ) as span:
+                running = replace(job, status="running", started_at=self._now())
+                self.store.save(running)
+                try:
+                    report = self._worker(running)
+                except Exception as exc:
+                    error_code = ingestion_failure_code(exc)
+                    failed = replace(
+                        running,
+                        status="failed",
+                        ended_at=self._now(),
+                        error_code=error_code,
+                        error_summary="The ingestion job could not be completed.",
+                    )
+                    self.store.save(failed)
+                    self._metrics.increment("ingestion_failed_total")
+                    tracing.set_attributes(
+                        span,
+                        {"rag.status": "failed", "rag.reason_code": error_code},
+                    )
+                    return
+                counts = {
+                    "parsed_documents": report.parsed_documents,
+                    "parsed_chunks": report.parsed_chunks,
+                    "warnings": report.warnings,
+                    "new": report.new,
+                    "changed": report.changed,
+                    "unchanged": report.unchanged,
+                    "deleted": report.deleted,
+                    "metadata_refreshed": report.metadata_refreshed,
+                    "embedding_api_calls": report.embedding_api_calls,
+                    "embedding_tokens": report.embedding_tokens,
+                }
+                succeeded = replace(
                     running,
-                    status="failed",
+                    status="succeeded",
                     ended_at=self._now(),
-                    error_code=ingestion_failure_code(exc),
-                    error_summary="The ingestion job could not be completed.",
+                    counts=counts,
                 )
-                self.store.save(failed)
-                self._metrics.increment("ingestion_failed_total")
-                return
-            counts = {
-                "parsed_documents": report.parsed_documents,
-                "parsed_chunks": report.parsed_chunks,
-                "warnings": report.warnings,
-                "new": report.new,
-                "changed": report.changed,
-                "unchanged": report.unchanged,
-                "deleted": report.deleted,
-                "metadata_refreshed": report.metadata_refreshed,
-                "embedding_api_calls": report.embedding_api_calls,
-                "embedding_tokens": report.embedding_tokens,
-            }
-            succeeded = replace(
-                running,
-                status="succeeded",
-                ended_at=self._now(),
-                counts=counts,
-            )
-            self.store.save(succeeded)
-            self._metrics.increment("ingestion_succeeded_total")
+                self.store.save(succeeded)
+                self._metrics.increment("ingestion_succeeded_total")
+                for outcome, count in (
+                    ("new", report.new),
+                    ("changed", report.changed),
+                    ("unchanged", report.unchanged),
+                    ("deleted", report.deleted),
+                ):
+                    self._metrics.increment_labeled(
+                        "ingestion_documents_total",
+                        {"outcome": outcome},
+                        amount=count,
+                    )
+                self._metrics.record_provider_tokens(
+                    component="ingestion_embedding",
+                    usage={"total": report.embedding_tokens},
+                )
+                self._metrics.observe(
+                    "ingestion_duration_ms",
+                    report.duration_ms,
+                    {"status": "dry_run" if report.dry_run else "succeeded"},
+                )
+                tracing.set_attributes(
+                    span,
+                    {
+                        "rag.status": "succeeded",
+                        "rag.document_count": report.parsed_documents,
+                        "rag.api_call_count": report.embedding_api_calls,
+                        "rag.total_tokens": report.embedding_tokens,
+                        "rag.new_count": report.new,
+                        "rag.changed_count": report.changed,
+                        "rag.unchanged_count": report.unchanged,
+                        "rag.deleted_count": report.deleted,
+                        "rag.duration_ms": report.duration_ms,
+                    },
+                )
         finally:
             self._capacity.release()
 

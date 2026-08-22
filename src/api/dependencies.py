@@ -11,6 +11,7 @@ from src.application import RagApplicationService
 from src.api.runtime import QueryRuntime
 from src.api.jobs import IngestionJobManager
 from src.api.settings import ApiSettings
+from src.evaluation.feedback import FeedbackStore
 from src.security import IdentityContext, configured_poc_identity
 
 
@@ -56,6 +57,7 @@ class ApiDependencies:
     identity_provider: IdentityProvider
     query_runtime: QueryRuntime
     ingestion_jobs: IngestionJobManager
+    feedback_store: FeedbackStore
 
 
 def get_dependencies(request: Request) -> ApiDependencies:

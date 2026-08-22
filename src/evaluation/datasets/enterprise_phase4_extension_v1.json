@@ -1,0 +1,31 @@
+[
+  {"id": "p4_lex_hr204", "category": "lexical_identifier", "language": "en", "query": "Form HR-204 employee referral", "expected_titles": ["Employee Referral Program"]},
+  {"id": "p4_lex_tigerlink", "category": "lexical_identifier", "language": "en", "query": "TigerLink VPN session limit", "expected_titles": ["VPN Usage"]},
+  {"id": "p4_lex_safejourney", "category": "lexical_identifier", "language": "en", "query": "SafeJourney Plan B claim deadline", "expected_titles": ["International Travel Insurance"]},
+  {"id": "p4_lex_expenseflow", "category": "lexical_identifier", "language": "en", "query": "Business expenses ExpenseFlow scanned receipts CFO exception", "expected_titles": ["Expense Reimbursement"]},
+  {"id": "p4_lex_stocksense", "category": "lexical_identifier", "language": "en", "query": "StockSense Growth subscription price", "expected_titles": ["StockSense Product Overview"]},
+
+  {"id": "p4_en_probation", "category": "english_policy", "language": "en", "query": "probation period 119 days final review", "expected_titles": ["Probation Period"]},
+  {"id": "p4_en_leave", "category": "english_policy", "language": "en", "query": "annual leave carry over policy", "expected_titles": ["Annual Leave"]},
+  {"id": "p4_en_incident", "category": "english_policy", "language": "en", "query": "security incident severity SEV-1 reporting", "expected_titles": ["Security Incident Response Process"]},
+  {"id": "p4_en_laptop", "category": "english_policy", "language": "en", "query": "company laptop replacement lifecycle", "expected_titles": ["Equipment and Laptop Policy"]},
+  {"id": "p4_en_vendor", "category": "english_policy", "language": "en", "query": "new vendor registration due diligence", "expected_titles": ["Vendor Onboarding and Registration"]},
+
+  {"id": "p4_mixed_hr204", "category": "thai_mixed_identifier", "language": "mixed", "query": "HR-204 ใช้แนะนำผู้สมัครอย่างไร", "expected_titles": ["Employee Referral Program"]},
+  {"id": "p4_mixed_tigerlink", "category": "thai_mixed_identifier", "language": "mixed", "query": "TigerLink VPN ใช้งานได้นานกี่ชั่วโมง", "expected_titles": ["VPN Usage"]},
+  {"id": "p4_mixed_safejourney", "category": "thai_mixed_identifier", "language": "mixed", "query": "SafeJourney Plan B เคลมภายในกี่วัน", "expected_titles": ["International Travel Insurance"]},
+  {"id": "p4_mixed_expenseflow", "category": "thai_mixed_identifier", "language": "mixed", "query": "Business expenses ExpenseFlow scanned receipts ต้องส่งเมื่อไร", "expected_titles": ["Expense Reimbursement"]},
+  {"id": "p4_mixed_stocksense", "category": "thai_mixed_identifier", "language": "mixed", "query": "StockSense Growth ราคาเท่าไร", "expected_titles": ["StockSense Product Overview"]},
+
+  {"id": "p4_multi_travel", "category": "multi_section", "language": "en", "query": "international travel approval daily allowance insurance visa support", "expected_titles": ["International Travel Approval Process", "International Travel Daily Allowance", "International Travel Insurance", "International Travel Visa Support"]},
+  {"id": "p4_multi_vendor", "category": "multi_section", "language": "en", "query": "purchase requisition Form FIN-31 and new vendor company affidavit Por Por 20 bank confirmation", "expected_titles": ["Purchase Requisition and Purchase Orders", "Vendor Onboarding and Registration"]},
+  {"id": "p4_multi_support", "category": "multi_section", "language": "en", "query": "Platinum P1 response escalation service credit", "expected_titles": ["Customer Support Service Levels", "Support Escalation Process", "Service Credit Policy"]},
+  {"id": "p4_multi_remote", "category": "multi_section", "language": "en", "query": "remote work manager approval TigerLink VPN security", "expected_titles": ["Remote Work Policy", "VPN Usage"]},
+  {"id": "p4_multi_new_hire", "category": "multi_section", "language": "en", "query": "LaunchPad onboarding GrowthCompass probation VitalCare Gold health benefits", "expected_titles": ["Onboarding Process", "Probation Period", "Health Benefits"]},
+
+  {"id": "p4_neg_quantum_menu", "category": "negative", "language": "en", "query": "quantum cafeteria isotope menu", "expected_titles": []},
+  {"id": "p4_neg_yacht", "category": "negative", "language": "en", "query": "executive yacht registration horoscope", "expected_titles": []},
+  {"id": "p4_neg_robot", "category": "negative", "language": "en", "query": "warehouse robot serial telemetry", "expected_titles": []},
+  {"id": "p4_neg_retina", "category": "negative", "language": "en", "query": "customer retinal scan archive", "expected_titles": []},
+  {"id": "p4_neg_reactor", "category": "negative", "language": "en", "query": "factory reactor coolant schedule", "expected_titles": []}
+]

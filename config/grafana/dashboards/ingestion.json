@@ -1,0 +1,40 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 0},
+      "id": 1,
+      "targets": [{"expr": "sum(increase(agentic_rag_ingestion_documents_total[1h])) by (outcome)", "legendFormat": "{{outcome}}", "refId": "A"}],
+      "title": "Document Changes",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "ms"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 0},
+      "id": 2,
+      "targets": [{"expr": "histogram_quantile(0.95, sum(rate(agentic_rag_ingestion_duration_ms_bucket[1h])) by (le, status))", "legendFormat": "{{status}}", "refId": "A"}],
+      "title": "Ingestion p95",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 0},
+      "id": 3,
+      "targets": [{"expr": "agentic_rag_api_ingestion_failed_total", "refId": "A"}],
+      "title": "Failed Jobs",
+      "type": "stat"
+    }
+  ],
+  "schemaVersion": 41,
+  "tags": ["agentic-rag", "ingestion"],
+  "time": {"from": "now-24h", "to": "now"},
+  "timezone": "browser",
+  "title": "Agentic RAG - Ingestion",
+  "uid": "agentic-rag-ingestion",
+  "version": 1
+}

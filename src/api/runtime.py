@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import hashlib
 import threading
 import time
@@ -23,6 +24,7 @@ from openai import (
 from src.application import QueryCommand, QueryResult, RagApplicationService
 from src.api.errors import ApiError
 from src.api.metrics import RuntimeMetrics
+from src.observability.tracing import current_tracing
 from src.security import IdentityContext
 
 
@@ -297,10 +299,16 @@ class QueryRuntime:
         tenant_id: str | None,
     ) -> QueryResult:
         """Execute one query under rate, budget, timeout and circuit controls."""
+        started = time.perf_counter()
+        route = "unknown"
+        outcome = "error"
+        fallback = "none"
         self.metrics.request_started()
         try:
             if not self.rate_limiter.allow(principal):
                 self.metrics.increment("rate_limited_total")
+                self.metrics.record_security("rate_limited")
+                outcome = "rejected"
                 raise ApiError(
                     status_code=429,
                     code="RATE_LIMITED",
@@ -308,6 +316,8 @@ class QueryRuntime:
                     retryable=True,
                 )
             if not self._tenant_budget.allow(tenant_id):
+                self.metrics.record_security("tenant_budget")
+                outcome = "rejected"
                 raise ApiError(
                     status_code=429,
                     code="TENANT_BUDGET_EXCEEDED",
@@ -321,14 +331,18 @@ class QueryRuntime:
                     try:
                         self.circuit_breaker.before_call()
                         loop = asyncio.get_running_loop()
+                        worker_context = contextvars.copy_context()
                         future = loop.run_in_executor(
                             self._executor,
-                            self._service.query,
+                            worker_context.run,
+                            self._query_with_trace,
                             command,
                         )
                     except CircuitOpenError as exc:
                         self._semaphore.release()
                         self.metrics.increment("circuit_rejected_total")
+                        self.metrics.record_security("circuit_open")
+                        outcome = "rejected"
                         raise ApiError(
                             status_code=503,
                             code="PROVIDER_CIRCUIT_OPEN",
@@ -348,6 +362,7 @@ class QueryRuntime:
                 if provider_call_started:
                     self.circuit_breaker.record_failure()
                 self.metrics.increment("timeouts_total")
+                outcome = "timeout"
                 raise ApiError(
                     status_code=504,
                     code="REQUEST_TIMEOUT",
@@ -364,16 +379,74 @@ class QueryRuntime:
                 self.circuit_breaker.record_probe_failure()
                 raise
             self.circuit_breaker.record_success()
+            route = result.route
+            outcome = "succeeded"
+            fallback = result.retrieval.fallback or "none"
             return result
         except Exception:
             self.metrics.increment("errors_total")
             raise
         finally:
             self.metrics.request_finished()
+            self.metrics.observe_query(
+                route=route,
+                mode=command.mode,
+                outcome=outcome,
+                fallback=fallback,
+                duration_ms=(time.perf_counter() - started) * 1000,
+            )
 
     def close(self) -> None:
         """Reject queued work and release executor resources during shutdown."""
         self._executor.shutdown(wait=False, cancel_futures=True)
+
+    def _query_with_trace(self, command: QueryCommand) -> QueryResult:
+        """Run synchronous graph work inside the propagated trace context."""
+        tracing = current_tracing()
+        with self.metrics.activate():
+            with tracing.span(
+                "rag.query",
+                attributes={
+                    "rag.retrieval_mode": command.mode,
+                    "rag.top_k": command.top_k,
+                },
+            ) as span:
+                result = self._service.query(command)
+                tracing.set_attributes(
+                    span,
+                    {
+                        "rag.route": result.route,
+                        "rag.attempts": result.retrieval.attempts,
+                        "rag.citation_count": len(result.citations),
+                        "rag.fallback": result.retrieval.fallback or "none",
+                    },
+                )
+                if result.route == "kb_query":
+                    self.metrics.observe_retrieval(
+                        mode=command.mode,
+                        outcome="found" if result.hits else "not_found",
+                    )
+                    raw_decision = result.state.get("answer_decision", "unknown")
+                    decision = (
+                        str(raw_decision)
+                        if isinstance(raw_decision, str)
+                        else "unknown"
+                    )
+                    raw_reasons = result.state.get(
+                        "answer_guardrail_reason_codes",
+                        (),
+                    )
+                    reasons = (
+                        tuple(
+                            reason
+                            for reason in raw_reasons
+                            if isinstance(reason, str)
+                        )
+                        if isinstance(raw_reasons, (list, tuple))
+                        else ()
+                    )
+                    self.metrics.observe_guardrail(decision, reasons)
+                return result
 
     def _release_worker_capacity(
         self,

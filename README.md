@@ -77,7 +77,8 @@ rewrite can never be silently overridden back to the original wording.
 ├── main.py                   # CLI entry point: staged output per query
 ├── app.py                    # Streamlit UI (presentation layer only)
 ├── Dockerfile                # non-root FastAPI runtime image
-├── docker-compose.yml        # localhost API + unprivileged Qdrant
+├── docker-compose.yml        # API/Qdrant + opt-in local observability profile
+├── config/                   # Collector, Prometheus, Tempo, Grafana provisioning
 ├── .streamlit/config.toml    # UI theme tokens (colours, radius, fonts)
 ├── knowledge_base.txt        # the knowledge base: 54 handbook sections
 ├── requirements.txt          # pinned dependencies
@@ -89,6 +90,7 @@ rewrite can never be silently overridden back to the original wording.
     ├── config.py             # every tunable, each overridable via env var
     ├── application/          # shared command/result/service boundary
     ├── api/                  # FastAPI, trust boundary, jobs and runtime controls
+    ├── observability/        # content-free tracing, redaction and JSON logging
     ├── graph.py              # PipelineState + StateGraph wiring
     ├── tools/retrieval.py    # search_knowledge_base tool + search_scored
     ├── retrievers/
@@ -102,7 +104,7 @@ rewrite can never be silently overridden back to the original wording.
     │   └── factory.py        # get_retriever(mode): cached, lazy, keyword-fallback
     ├── ingestion/            # deterministic source → incremental Qdrant pipeline
     ├── agents/               # router, retriever, query rewriter, reporter nodes
-    └── evaluation/           # regression suite + comparative benchmark + run_qa
+    └── evaluation/           # versioned regression, security and continuous gates
 ```
 
 ## Setup & Run
@@ -309,6 +311,7 @@ boundary used by API, CLI, and Streamlit. The API contract exposes:
 
 ```text
 POST /v1/query
+POST /v1/feedback
 POST /v1/ingestion/jobs
 GET  /v1/ingestion/jobs/{job_id}
 GET  /health/live
@@ -364,11 +367,88 @@ Linux capabilities, mounts only the API cache as writable storage, contains no
 `.env`, and binds the host port to localhost. This is a single-replica Phase 3
 runtime: rate/circuit/job state is process-local, and Phase 2 authorized lexical
 retrieval remains O(N authorized chunks). Before horizontal scale or real
-enterprise deployment, use a shared limiter/job backend and sparse index, then
-complete Phase 4 observability and Phase 5 OIDC/hardening.
+enterprise deployment, use shared limiter/job/feedback state and a sparse index,
+then complete Phase 5 OIDC/hardening.
 
 Implementation, verification gates, rollback, and known limits are recorded in
 [`PHASE_3_API_PRODUCTION_RUNTIME_PLAN.md`](docs/plans/enterprise/PHASE_3_API_PRODUCTION_RUNTIME_PLAN.md).
+
+## Enterprise Track — Phase 4 Observability & Continuous Evaluation
+
+Phase 4 adds manual, content-free OpenTelemetry tracing around the HTTP request,
+query worker, LangGraph nodes, protected retrieval components, context builder,
+and ingestion. Valid W3C `traceparent` values are continued across the bounded
+worker thread; invalid parents are replaced. Instrumentation uses a finite
+attribute allowlist and never exports raw query, prompt, answer, snippet,
+document body, user, tenant, ACL, conversation, credential, provider body, or
+traceback. `OTEL_CAPTURE_CONTENT=true` fails at startup. Tracing and structured
+JSON logging are disabled by default, so the offline keyword path starts no
+exporter or telemetry background thread.
+
+`GET /metrics` preserves every Phase 3 counter and adds bounded Prometheus
+counters/histograms for query outcomes and latency, retrieval components,
+reranker fallback, guardrails, provider token cost proxy, security events, and
+ingestion. Metric names, label names, label values, and buckets are declared in
+code; tenant/user/query/document values cannot become labels.
+
+Start the local lab stack only when needed:
+
+```bash
+OTEL_ENABLED=true docker compose --profile observability up -d --build
+docker compose ps
+```
+
+The profile pins OpenTelemetry Collector, Prometheus, Tempo, and Grafana and
+binds their host ports to localhost. Grafana is available at
+`http://127.0.0.1:3000` with four provisioned dashboards: Service Health,
+Retrieval Quality Proxy, Cost, and Ingestion. This profile is development
+evidence, not a production SLO or security deployment; Phase 5 must add TLS,
+OIDC, secret management, supply-chain digest policy, and shared state.
+
+The provider-free continuous gate composes the immutable 40-case Track A set,
+the immutable 55-case Phase 2 security set, and a new 25-case Phase 4 extension:
+
+```bash
+SEARCH_MODE=keyword venv/bin/python -m src.evaluation.continuous
+```
+
+The 120-case catalog validates global ID/query uniqueness and Thai/mixed,
+negative, multi-section, access-denied, temporal/deleted, adversarial, and
+cross-tenant coverage. Published JSON/Markdown is aggregate-only. The command
+returns non-zero on Recall/MRR/precision/not-found/citation, ACL, cross-tenant,
+or prompt-injection-guard regression. To write a versioned evidence pair once:
+
+```bash
+SEARCH_MODE=keyword venv/bin/python -m src.evaluation.continuous \
+  --output-dir .cache/evaluation/phase4-v1
+```
+
+The writer refuses overwrite. Provider/model-based evaluation remains a
+separate explicit workflow and must use the existing query/answer/snippet
+data-boundary approval flags; the presence of `OPENAI_API_KEY` never enables it.
+
+Feedback is also opt-in (`API_FEEDBACK_ENABLED=true`). A successful query
+registers its trace to a one-way principal hash in process memory. The client
+can then submit one bounded, content-free rating/reason event; route and mode
+come from the server-side query result, not the client:
+
+```bash
+curl --fail-with-body http://127.0.0.1:8000/v1/feedback \
+  -H 'Content-Type: application/json' \
+  -d '{"trace_id":"<32-lowercase-hex>","rating":"negative","reason_code":"incomplete"}'
+```
+
+Records are atomic, mode `0600`, age/count bounded, and contain no query,
+answer, snippet, free text, user, tenant, ACL, or principal hash. Ownership is
+single-replica/in-memory and therefore fails closed after restart. Human triage
+reviews aggregate reason trends and the content-free trace, reproduces the issue
+under separately approved access, creates an anonymized or synthetic candidate,
+and obtains Domain/Product review before creating a new dataset version and
+manifest. Feedback never mutates a golden dataset automatically.
+
+Implementation gates, rollback, exact versions, and remaining conditional live
+stack proof are recorded in
+[`PHASE_4_OBSERVABILITY_CONTINUOUS_EVALUATION_PLAN.md`](docs/plans/enterprise/PHASE_4_OBSERVABILITY_CONTINUOUS_EVALUATION_PLAN.md).
 
 ### Track A — Step 2 quality path
 
@@ -1029,6 +1109,9 @@ only possible source.
   checkpointer would add it without changing the shape). At 54 chunks a linear
   scan is ideal; at ~100k chunks this becomes offline batch embedding, an
   external vector store, and an ANN index.
-- **Small evaluation set.** 15 golden queries protect known behaviours but are
-  not statistically representative; production would add real anonymized
-  queries, slice metrics, and drift monitoring.
+- **The 120-case continuous catalog is still controlled evidence.** It combines
+  approved Track A quality, synthetic protected-retrieval security, and a
+  provider-free runtime extension, but is not statistically representative of
+  production traffic. Production rollout still needs consented/anonymized
+  feedback promotion, representative slice metrics, drift monitoring, and
+  measured SLO evidence from the target Thai enterprise environment.

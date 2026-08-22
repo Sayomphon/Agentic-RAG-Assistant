@@ -10,8 +10,10 @@ from unittest.mock import patch
 
 from src.config import (
     _RETRIEVAL_PROFILES,
+    _env_bounded_float,
     _env_choice,
     _env_csv,
+    _env_non_blank,
     _env_non_negative_int,
     _env_optional_float,
     _env_positive_float,
@@ -84,6 +86,32 @@ class PositiveConfigTests(unittest.TestCase):
         with patch.dict(os.environ, {"TEST_RETRIES": "-1"}, clear=True):
             with self.assertRaisesRegex(ValueError, "must not be negative"):
                 _env_non_negative_int("TEST_RETRIES", 2)
+
+    def test_bounded_float_accepts_edges_and_rejects_out_of_range(self) -> None:
+        for raw in ("0", "1"):
+            with patch.dict(os.environ, {"TEST_RATIO": raw}, clear=True):
+                self.assertEqual(
+                    _env_bounded_float(
+                        "TEST_RATIO",
+                        0.5,
+                        minimum=0.0,
+                        maximum=1.0,
+                    ),
+                    float(raw),
+                )
+        with patch.dict(os.environ, {"TEST_RATIO": "1.1"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "between"):
+                _env_bounded_float(
+                    "TEST_RATIO",
+                    0.5,
+                    minimum=0.0,
+                    maximum=1.0,
+                )
+
+    def test_non_blank_string_rejects_whitespace(self) -> None:
+        with patch.dict(os.environ, {"TEST_NAME": "  "}, clear=True):
+            with self.assertRaisesRegex(ValueError, "must not be blank"):
+                _env_non_blank("TEST_NAME", "default")
 
 
 class RetrievalProfileConfigTests(unittest.TestCase):

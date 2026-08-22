@@ -1,0 +1,40 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 0},
+      "id": 1,
+      "targets": [{"expr": "sum(increase(agentic_rag_retrieval_results_total[1h])) by (mode, outcome)", "legendFormat": "{{mode}} / {{outcome}}", "refId": "A"}],
+      "title": "Retrieval Outcomes",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "ms"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 0},
+      "id": 2,
+      "targets": [{"expr": "histogram_quantile(0.95, sum(rate(agentic_rag_retrieval_duration_ms_bucket[5m])) by (le, component))", "legendFormat": "{{component}}", "refId": "A"}],
+      "title": "Component p95",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {}, "overrides": []},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 0},
+      "id": 3,
+      "targets": [{"expr": "sum(increase(agentic_rag_guardrail_decisions_total[1h])) by (decision, reason)", "legendFormat": "{{decision}} / {{reason}}", "refId": "A"}],
+      "title": "Guardrail Decisions",
+      "type": "timeseries"
+    }
+  ],
+  "schemaVersion": 41,
+  "tags": ["agentic-rag", "retrieval"],
+  "time": {"from": "now-6h", "to": "now"},
+  "timezone": "browser",
+  "title": "Agentic RAG - Retrieval Quality Proxy",
+  "uid": "agentic-rag-retrieval-quality",
+  "version": 1
+}

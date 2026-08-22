@@ -33,6 +33,8 @@ from src.api.jobs import (
 from src.api.schemas import (
     CitationResponse,
     ErrorResponse,
+    FeedbackRequest,
+    FeedbackResponse,
     HealthResponse,
     IngestionJobRequest,
     IngestionJobResponse,
@@ -43,6 +45,14 @@ from src.api.schemas import (
 from src.api.settings import ApiSettings
 from src.api.runtime import QueryRuntime, QueryRuntimeSettings, principal_key
 from src.config import openai_credential_configured
+from src.observability.logging import configure_structured_logging
+from src.observability.tracing import TraceSettings, TracingRuntime, current_tracing
+from src.evaluation.feedback import (
+    FeedbackAlreadySubmitted,
+    FeedbackStore,
+    FeedbackTraceNotOwned,
+    build_feedback_store,
+)
 from src.security import IdentityContext
 
 
@@ -90,7 +100,7 @@ def _ingestion_job_response(job: IngestionJob) -> IngestionJobResponse:
     )
 
 
-def _api_router(settings: ApiSettings) -> APIRouter:
+def _api_router(settings: ApiSettings, *, feedback_enabled: bool) -> APIRouter:
     """Build versioned and operational endpoints for one settings object."""
     router = APIRouter()
 
@@ -123,6 +133,7 @@ def _api_router(settings: ApiSettings) -> APIRouter:
             )
             or body.retrieval.top_k > settings.max_top_k
         ):
+            dependencies.query_runtime.metrics.record_security("resource_limit")
             raise ApiError(
                 status_code=422,
                 code="INVALID_REQUEST",
@@ -130,6 +141,7 @@ def _api_router(settings: ApiSettings) -> APIRouter:
                 retryable=False,
             )
         if mode not in settings.allowed_search_modes:
+            dependencies.query_runtime.metrics.record_security("mode_rejected")
             raise ApiError(
                 status_code=422,
                 code="RETRIEVAL_MODE_NOT_ALLOWED",
@@ -137,6 +149,9 @@ def _api_router(settings: ApiSettings) -> APIRouter:
                 retryable=False,
             )
         if mode == "enterprise" and identity is None:
+            dependencies.query_runtime.metrics.record_security(
+                "authentication_required"
+            )
             raise ApiError(
                 status_code=401,
                 code="AUTHENTICATION_REQUIRED",
@@ -150,15 +165,90 @@ def _api_router(settings: ApiSettings) -> APIRouter:
             top_k=body.retrieval.top_k,
             identity=identity if mode == "enterprise" else None,
         )
+        request_principal = principal_key(
+            identity,
+            request.client.host if request.client else "unknown",
+        )
         result = await dependencies.query_runtime.execute(
             command,
-            principal=principal_key(
-                identity,
-                request.client.host if request.client else "unknown",
-            ),
+            principal=request_principal,
             tenant_id=identity.tenant_id if identity else None,
         )
+        if feedback_enabled:
+            dependencies.feedback_store.register_trace(
+                current_trace_id(),
+                request_principal,
+                route=result.route,
+                retrieval_mode=result.retrieval.mode,
+            )
         return _query_response(result)
+
+    @router.post(
+        "/v1/feedback",
+        response_model=FeedbackResponse,
+        status_code=status.HTTP_201_CREATED,
+        responses={
+            401: {"model": ErrorResponse},
+            404: {"model": ErrorResponse},
+            409: {"model": ErrorResponse},
+            422: {"model": ErrorResponse},
+        },
+    )
+    async def submit_feedback(
+        body: FeedbackRequest,
+        dependencies: ApiDependencies = Depends(get_dependencies),
+        identity: IdentityContext | None = Depends(get_trusted_identity),
+    ) -> FeedbackResponse:
+        """Persist one content-free event for a trace owned by the caller."""
+        if not feedback_enabled:
+            raise ApiError(
+                status_code=404,
+                code="FEEDBACK_DISABLED",
+                message="Feedback collection is not enabled.",
+                retryable=False,
+            )
+        if identity is None:
+            dependencies.query_runtime.metrics.record_security(
+                "authentication_required"
+            )
+            raise ApiError(
+                status_code=401,
+                code="AUTHENTICATION_REQUIRED",
+                message="A trusted identity is required for feedback.",
+                retryable=False,
+            )
+        tracing = current_tracing()
+        with tracing.span("rag.feedback.submit"):
+            try:
+                record = dependencies.feedback_store.submit(
+                    trace_id=body.trace_id,
+                    principal_hash=principal_key(identity, "unknown"),
+                    rating=body.rating,
+                    reason_code=body.reason_code,
+                )
+            except FeedbackTraceNotOwned as exc:
+                raise ApiError(
+                    status_code=404,
+                    code="FEEDBACK_TRACE_NOT_FOUND",
+                    message="The feedback trace was not found.",
+                    retryable=False,
+                ) from exc
+            except FeedbackAlreadySubmitted as exc:
+                raise ApiError(
+                    status_code=409,
+                    code="FEEDBACK_ALREADY_SUBMITTED",
+                    message="Feedback was already submitted for this trace.",
+                    retryable=False,
+                ) from exc
+        return FeedbackResponse(
+            feedback_id=record.feedback_id,
+            trace_id=record.trace_id,
+            rating=record.rating,  # type: ignore[arg-type]
+            reason_code=record.reason_code,
+            route=record.route,  # type: ignore[arg-type]
+            retrieval_mode=record.retrieval_mode,  # type: ignore[arg-type]
+            submitted_at=record.submitted_at,  # type: ignore[arg-type]
+        )
 
     @router.post(
         "/v1/ingestion/jobs",
@@ -318,6 +408,9 @@ def create_app(
     settings: ApiSettings | None = None,
     query_runtime: QueryRuntime | None = None,
     ingestion_jobs: IngestionJobManager | None = None,
+    tracing_runtime: TracingRuntime | None = None,
+    feedback_store: FeedbackStore | None = None,
+    feedback_enabled: bool | None = None,
 ) -> FastAPI:
     """Create one dependency-injected FastAPI application.
 
@@ -327,11 +420,25 @@ def create_app(
         settings: Validated deployment settings; central config is used when omitted.
         query_runtime: Bounded execution policy; central config is used when omitted.
         ingestion_jobs: Bounded background ingestion manager; built when omitted.
+        tracing_runtime: Optional process-local manual tracing runtime.
+        feedback_store: Content-free feedback store; central config is used when omitted.
+        feedback_enabled: Explicit feedback-collection switch for this deployment.
 
     Returns:
         A configured FastAPI application with versioned and operational routes.
     """
     resolved_settings = settings or ApiSettings.from_config()
+    if feedback_enabled is None:
+        from src.config import API_FEEDBACK_ENABLED
+
+        feedback_enabled = API_FEEDBACK_ENABLED
+    resolved_tracing = tracing_runtime or TracingRuntime(TraceSettings.from_config())
+    from src.config import STRUCTURED_LOGGING_ENABLED, TELEMETRY_MAX_ATTRIBUTE_CHARS
+
+    configure_structured_logging(
+        enabled=STRUCTURED_LOGGING_ENABLED,
+        max_chars=TELEMETRY_MAX_ATTRIBUTE_CHARS,
+    )
     resolved_service = service or build_application_service()
     resolved_query_runtime = query_runtime or QueryRuntime(
         resolved_service,
@@ -347,6 +454,7 @@ def create_app(
             ingestion_jobs
             or build_ingestion_job_manager(resolved_query_runtime.metrics)
         ),
+        feedback_store=feedback_store or build_feedback_store(),
     )
 
     @asynccontextmanager
@@ -361,6 +469,7 @@ def create_app(
             application.state.started = False
             dependencies.ingestion_jobs.close()
             dependencies.query_runtime.close()
+            resolved_tracing.shutdown()
 
     application = FastAPI(
         title="Enterprise Agentic RAG API",
@@ -371,7 +480,9 @@ def create_app(
     )
     application.state.dependencies = dependencies
     application.state.started = False
-    application.add_middleware(RequestContextMiddleware)
+    application.add_middleware(RequestContextMiddleware, tracing=resolved_tracing)
     install_exception_handlers(application)
-    application.include_router(_api_router(resolved_settings))
+    application.include_router(
+        _api_router(resolved_settings, feedback_enabled=feedback_enabled)
+    )
     return application
