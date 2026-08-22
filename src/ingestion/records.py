@@ -17,6 +17,7 @@ from src.ingestion.ids import (
 from src.ingestion.parser import parse_source
 from src.ingestion.schemas import ChunkRecord, ParsedDocument
 from src.ingestion.sources import discover_text_sources
+from src.security.identity import normalize_identity_value, normalize_identity_values
 
 _HAS_THAI = re.compile(r"[\u0e00-\u0e7f]")
 _HAS_LATIN = re.compile(r"[A-Za-z]")
@@ -47,7 +48,7 @@ def detect_language(text: str) -> str:
 
 
 def _normalized_groups(groups: tuple[str, ...]) -> tuple[str, ...]:
-    return tuple(sorted({group.strip() for group in groups if group.strip()}))
+    return normalize_identity_values(groups, field="acl_groups", allow_empty=True)
 
 
 def build_chunk_records(
@@ -77,6 +78,11 @@ def build_chunk_records(
     if missing:
         raise ValueError("Required ingestion settings are blank: " + ", ".join(missing))
 
+    normalized_tenant = normalize_identity_value(tenant_id, field="tenant_id")
+    normalized_classification = normalize_identity_value(
+        classification,
+        field="classification",
+    )
     sources = discover_text_sources(
         source,
         project_root=project_root,
@@ -97,7 +103,7 @@ def build_chunk_records(
     warnings: list[str] = []
     for document in documents:
         document_id = deterministic_document_id(
-            tenant_id,
+            normalized_tenant,
             document.source.source_system,
             document.source.source_uri,
         )
@@ -117,7 +123,7 @@ def build_chunk_records(
                     chunk_id=chunk_id,
                     document_id=document_id,
                     document_version=document.document_version,
-                    tenant_id=tenant_id.strip(),
+                    tenant_id=normalized_tenant,
                     source_system=document.source.source_system,
                     source_uri=document.source.source_uri,
                     source_file=document.source.source_file,
@@ -128,7 +134,7 @@ def build_chunk_records(
                     stable_index=stable_chunk_index(chunk_id),
                     content=section.body,
                     language=detect_language(f"{section.title}\n{section.body}"),
-                    classification=classification.strip(),
+                    classification=normalized_classification,
                     acl_groups=groups,
                     effective_from=effective_from.strip(),
                     effective_to=effective_to.strip() if effective_to else None,

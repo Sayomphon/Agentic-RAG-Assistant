@@ -24,6 +24,7 @@ from src.agents.reporter import NOT_FOUND_SENTENCE
 from src.config import MODEL_NAME, SEARCH_MODE, TOP_K
 from src.graph import build_graph
 from src.retrievers import get_retriever
+from src.security import configured_poc_identity
 
 st.set_page_config(
     page_title="Agentic RAG Explorer",
@@ -90,7 +91,7 @@ details.snip pre { margin:var(--s2) 0 0; padding:0; font-family:var(--mono); fon
 st.markdown(_CSS, unsafe_allow_html=True)
 
 # ------------------------------------------------------------ static copy ---
-_MODES = ("keyword", "semantic", "hybrid")
+_MODES = ("keyword", "semantic", "hybrid", "enterprise")
 _MODE_CAPTIONS = (
     "BM25 lexical ranking — exact-term matching with a title boost. "
     "Deterministic, offline, no API cost.",
@@ -98,10 +99,17 @@ _MODE_CAPTIONS = (
     "wording differs from the handbook.",
     "Runs both retrievers and merges ranks with Reciprocal Rank Fusion. "
     "Badges show which side found each snippet.",
+    "ACL-aware BM25 + Qdrant dense retrieval. Requires the trusted Phase 2 "
+    "POC identity configuration and fails closed when unavailable.",
 )
 # Expected ScoredChunk/retriever ``source`` labels per mode, used only to
 # detect the factory's documented keyword fallback and surface it in the UI.
-_MODE_SOURCE = {"keyword": "bm25", "semantic": "dense", "hybrid": "hybrid"}
+_MODE_SOURCE = {
+    "keyword": "bm25",
+    "semantic": "dense",
+    "hybrid": "hybrid",
+    "enterprise": "enterprise",
+}
 
 _EXAMPLES = (
     ("Travel", "What is the policy on international travel?"),
@@ -295,7 +303,13 @@ def execute(query: str, mode: str, top_k: int) -> dict | None:
     graph = load_graph()
     with st.spinner(f"Preparing the {mode} index…"):
         retriever = load_retriever(mode)
-    if getattr(retriever, "SOURCE", "") != _MODE_SOURCE[mode]:
+    if mode == "enterprise" and not getattr(retriever, "available", True):
+        st.warning(
+            "Enterprise retrieval infrastructure is unavailable; this mode "
+            "will fail closed and return no evidence. Check Qdrant and the "
+            "protected retrieval configuration."
+        )
+    elif getattr(retriever, "SOURCE", "") != _MODE_SOURCE[mode]:
         st.warning(
             f"The **{mode}** index could not be built (embeddings unavailable), "
             "so retrieval fell back to **keyword / BM25** for this session. "
@@ -317,9 +331,19 @@ def execute(query: str, mode: str, top_k: int) -> dict | None:
     stage2 = None
     started = time.perf_counter()
     try:
+        initial_state: dict[str, object] = {
+            "query": query,
+            "snippets": [],
+            "report": "",
+            "search_mode": mode,
+            "top_k": top_k,
+        }
+        if mode == "enterprise":
+            identity = configured_poc_identity()
+            if identity is not None:
+                initial_state["identity"] = identity
         for update in graph.stream(
-            {"query": query, "snippets": [], "report": "",
-             "search_mode": mode, "top_k": top_k},
+            initial_state,
             stream_mode="updates",
         ):
             # The retry loop may fire data_retriever / query_rewriter

@@ -12,15 +12,17 @@ reinforces intent and guides query reformulation.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.agents import get_llm
-from src.config import TOP_K
+from src.config import SEARCH_MODE, TOP_K
 from src.retrievers.context import ContextBuilder
 from src.tools.retrieval import has_english_search_terms, search_knowledge_base
+from src.security import IdentityContext
 
 if TYPE_CHECKING:
     from src.graph import PipelineState
@@ -95,6 +97,14 @@ def retriever_node(state: PipelineState) -> dict[str, object]:
         stale rewrite can never leak into a later attempt.
     """
     attempts = state.get("search_attempts", [])
+    mode = state.get("search_mode")
+    selected_mode = mode if mode is not None else SEARCH_MODE
+    identity = state.get("identity")
+    if selected_mode == "enterprise" and not isinstance(identity, IdentityContext):
+        return {
+            **_no_evidence(state, attempts),
+            "authorization_failed": True,
+        }
     rewritten_query = str(state.get("rewritten_query", "")).strip()
     if rewritten_query:
         # Retry attempt: always trust the rewriter's query.
@@ -126,13 +136,22 @@ def retriever_node(state: PipelineState) -> dict[str, object]:
     # extra slice keeps the output bound deterministic even if a lower
     # layer misbehaves.
     top_k = state.get("top_k") or TOP_K
-    hits = search_knowledge_base.invoke(
-        {
-            "query": search_query,
-            "top_k": top_k,
-            "mode": state.get("search_mode"),
-        }
-    )[:top_k]
+    tool_input: dict[str, object] = {
+        "query": search_query,
+        "top_k": top_k,
+        "mode": mode,
+    }
+    retrieval_as_of = state.get("retrieval_as_of")
+    if selected_mode == "enterprise":
+        retrieval_as_of = retrieval_as_of or datetime.now(timezone.utc)
+        tool_input.update(
+            {
+                "mode": selected_mode,
+                "identity": identity,
+                "as_of": retrieval_as_of,
+            }
+        )
+    hits = search_knowledge_base.invoke(tool_input)[:top_k]
     context = _context_builder().build(hits)
     return {
         "snippets": list(context.snippets),
@@ -140,4 +159,9 @@ def retriever_node(state: PipelineState) -> dict[str, object]:
         "search_query": search_query,
         "search_attempts": [*attempts, search_query],
         "rewritten_query": "",
+        **(
+            {"retrieval_as_of": retrieval_as_of, "authorization_failed": False}
+            if selected_mode == "enterprise"
+            else {}
+        ),
     }

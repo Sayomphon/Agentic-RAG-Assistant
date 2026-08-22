@@ -40,6 +40,7 @@ _KNOWN_MODES = (
     "hybrid",
     "hybrid_local",
     "qdrant",
+    "enterprise",
 )
 
 
@@ -91,6 +92,9 @@ def _build_retriever(mode: str) -> Retriever:
     chunking, tokenization, and index builds all happen exactly once per
     process and mode.
     """
+    if mode == "enterprise":
+        return _build_enterprise_retriever()
+
     keyword = _keyword_retriever()
     if mode == "keyword":
         return keyword
@@ -158,3 +162,67 @@ def _build_retriever(mode: str) -> Retriever:
     )
 
     return RerankingRetriever(hybrid, build_cascading_reranker())
+
+
+def _build_enterprise_retriever() -> Retriever:
+    """Build protected retrieval without loading the unfiltered local corpus."""
+    from src.config import (
+        EMBEDDING_MODEL,
+        ENTERPRISE_DENSE_CANDIDATE_K,
+        ENTERPRISE_FUSION_CANDIDATE_K,
+        ENTERPRISE_LEXICAL_CANDIDATE_K,
+        ENTERPRISE_LEXICAL_MAX_CHUNKS,
+        ENTERPRISE_LEXICAL_PAGE_SIZE,
+        ENTERPRISE_RERANK_CANDIDATE_K,
+        QDRANT_API_KEY,
+        QDRANT_COLLECTION,
+        QDRANT_MIN_SCORE,
+        QDRANT_TIMEOUT_SECONDS,
+        QDRANT_URL,
+        RERANKER_ENABLED,
+        RERANKER_FALLBACK_MIN_SCORE,
+        RERANKER_MIN_SCORE,
+        RRF_K,
+    )
+    from src.ingestion.qdrant_store import build_qdrant_client
+    from src.retrievers.enterprise import (
+        EnterpriseHybridRetriever,
+        UnavailableEnterpriseRetriever,
+    )
+
+    client = None
+    try:
+        client = build_qdrant_client(
+            url=QDRANT_URL,
+            api_key=QDRANT_API_KEY,
+            timeout_seconds=QDRANT_TIMEOUT_SECONDS,
+        )
+        reranker = None
+        if RERANKER_ENABLED:
+            from src.retrievers.reranker import build_cascading_reranker
+
+            reranker = build_cascading_reranker()
+        return EnterpriseHybridRetriever(
+            client,
+            collection_name=QDRANT_COLLECTION,
+            embedding_model=EMBEDDING_MODEL,
+            min_dense_score=QDRANT_MIN_SCORE,
+            lexical_candidate_k=ENTERPRISE_LEXICAL_CANDIDATE_K,
+            dense_candidate_k=ENTERPRISE_DENSE_CANDIDATE_K,
+            fusion_candidate_k=ENTERPRISE_FUSION_CANDIDATE_K,
+            rerank_candidate_k=ENTERPRISE_RERANK_CANDIDATE_K,
+            rrf_k=RRF_K,
+            lexical_page_size=ENTERPRISE_LEXICAL_PAGE_SIZE,
+            lexical_max_chunks=ENTERPRISE_LEXICAL_MAX_CHUNKS,
+            reranker=reranker,
+            min_reranker_score=RERANKER_MIN_SCORE,
+            secondary_min_reranker_score=RERANKER_FALLBACK_MIN_SCORE,
+        )
+    except Exception:
+        if client is not None:
+            try:
+                client.close()
+            except Exception:
+                pass
+        logger.warning("Enterprise mode unavailable; protected retrieval failed closed.")
+        return UnavailableEnterpriseRetriever()

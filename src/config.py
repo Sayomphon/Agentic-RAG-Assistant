@@ -82,6 +82,22 @@ def _env_positive_float(name: str, default: float) -> float:
     return value
 
 
+def _env_csv(
+    name: str,
+    default: str,
+    *,
+    allow_empty: bool = False,
+) -> tuple[str, ...]:
+    """Read a comma-separated list without accepting blank members."""
+    raw = os.getenv(name, default).strip()
+    if not raw and allow_empty:
+        return ()
+    values = tuple(value.strip() for value in raw.split(","))
+    if not values or any(not value for value in values):
+        raise ValueError(f"{name} must contain comma-separated non-empty values.")
+    return values
+
+
 @dataclass(frozen=True)
 class RetrievalProfile:
     """Named, reviewable retrieval settings applied before env overrides."""
@@ -179,7 +195,17 @@ THAI_TOKENIZER_ENABLED: bool = _env_bool("THAI_TOKENIZER_ENABLED", True)
 SEARCH_MODE: str = _env_choice(
     "SEARCH_MODE",
     ACTIVE_RETRIEVAL_PROFILE.search_mode,
-    frozenset({"keyword", "semantic", "semantic_local", "hybrid", "hybrid_local", "qdrant"}),
+    frozenset(
+        {
+            "keyword",
+            "semantic",
+            "semantic_local",
+            "hybrid",
+            "hybrid_local",
+            "qdrant",
+            "enterprise",
+        }
+    ),
 )
 
 # Agentic retry loop: total search attempts per query (first attempt included).
@@ -220,6 +246,65 @@ QDRANT_MIN_SCORE: float = float(os.getenv("QDRANT_MIN_SCORE", str(MIN_COSINE)))
 DEFAULT_TENANT_ID: str = os.getenv("DEFAULT_TENANT_ID", "siam-innovate").strip()
 if not DEFAULT_TENANT_ID:
     raise ValueError("DEFAULT_TENANT_ID must not be blank.")
+
+# Enterprise Phase 2 — ACL-aware hybrid retrieval. These starting values are
+# bounded hypotheses from the implementation plan and must be tuned with the
+# versioned Phase 2 evaluation rather than treated as universal constants.
+ENTERPRISE_LEXICAL_CANDIDATE_K: int = _env_positive_int(
+    "ENTERPRISE_LEXICAL_CANDIDATE_K",
+    30,
+)
+ENTERPRISE_DENSE_CANDIDATE_K: int = _env_positive_int(
+    "ENTERPRISE_DENSE_CANDIDATE_K",
+    30,
+)
+ENTERPRISE_FUSION_CANDIDATE_K: int = _env_positive_int(
+    "ENTERPRISE_FUSION_CANDIDATE_K",
+    40,
+)
+ENTERPRISE_RERANK_CANDIDATE_K: int = _env_positive_int(
+    "ENTERPRISE_RERANK_CANDIDATE_K",
+    20,
+)
+ENTERPRISE_MAX_TOP_K: int = _env_positive_int("ENTERPRISE_MAX_TOP_K", 8)
+ENTERPRISE_LEXICAL_PAGE_SIZE: int = _env_positive_int(
+    "ENTERPRISE_LEXICAL_PAGE_SIZE",
+    256,
+)
+ENTERPRISE_LEXICAL_MAX_CHUNKS: int = _env_positive_int(
+    "ENTERPRISE_LEXICAL_MAX_CHUNKS",
+    10_000,
+)
+if ENTERPRISE_LEXICAL_MAX_CHUNKS < ENTERPRISE_LEXICAL_PAGE_SIZE:
+    raise ValueError(
+        "ENTERPRISE_LEXICAL_MAX_CHUNKS must be at least "
+        "ENTERPRISE_LEXICAL_PAGE_SIZE."
+    )
+if ENTERPRISE_RERANK_CANDIDATE_K > ENTERPRISE_FUSION_CANDIDATE_K:
+    raise ValueError(
+        "ENTERPRISE_RERANK_CANDIDATE_K must not exceed "
+        "ENTERPRISE_FUSION_CANDIDATE_K."
+    )
+
+# POC-only trusted application identity. A blank user ID intentionally means
+# "not configured" and causes enterprise mode to fail closed. Phase 5 replaces
+# this adapter with validated OIDC claims; never treat these values as login.
+ENTERPRISE_POC_USER_ID: str | None = (
+    os.getenv("ENTERPRISE_POC_USER_ID", "").strip() or None
+)
+ENTERPRISE_POC_TENANT_ID: str = os.getenv(
+    "ENTERPRISE_POC_TENANT_ID",
+    DEFAULT_TENANT_ID,
+).strip()
+ENTERPRISE_POC_ACL_GROUPS: tuple[str, ...] = _env_csv(
+    "ENTERPRISE_POC_ACL_GROUPS",
+    "employee",
+    allow_empty=True,
+)
+ENTERPRISE_POC_ALLOWED_CLASSIFICATIONS: tuple[str, ...] = _env_csv(
+    "ENTERPRISE_POC_ALLOWED_CLASSIFICATIONS",
+    "public,internal",
+)
 
 INGESTION_BATCH_SIZE: int = _env_positive_int("INGESTION_BATCH_SIZE", 64)
 INGESTION_DELETE_MODE: str = _env_choice(

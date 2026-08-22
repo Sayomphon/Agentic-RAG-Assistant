@@ -13,6 +13,8 @@ total attempts.
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from typing_extensions import NotRequired, TypedDict
@@ -23,6 +25,7 @@ from src.agents.rewriter import rewriter_node
 from src.agents.router import ROUTE_DIRECT, direct_responder_node, router_node
 from src.config import MAX_SEARCH_ATTEMPTS
 from src.retrievers import ScoredChunk
+from src.security import IdentityContext
 
 
 class PipelineState(TypedDict):
@@ -42,6 +45,9 @@ class PipelineState(TypedDict):
     top_k: NotRequired[int]         # per-run result cap; config default if absent
     search_query: NotRequired[str]  # query the retriever agent actually searched
     hits: NotRequired[list[ScoredChunk]]  # scored snippets (title/score/source) for UIs
+    identity: NotRequired[IdentityContext]  # trusted application/auth boundary only
+    retrieval_as_of: NotRequired[datetime]  # fixed across rewritten attempts
+    authorization_failed: NotRequired[bool]  # fail closed without query rewriting
 
     # Agentic decision fields (written by router/retriever/rewriter, read
     # by the edge functions below and by presentation layers).
@@ -72,6 +78,8 @@ def _after_retrieval(state: PipelineState) -> str:
     (the generator's deterministic not-found fallback fires on empty
     snippets). Otherwise -> rewrite the query and search again.
     """
+    if state.get("authorization_failed"):
+        return "report_generator"
     if state["snippets"]:
         return "report_generator"
     if len(state.get("search_attempts", [])) >= MAX_SEARCH_ATTEMPTS:

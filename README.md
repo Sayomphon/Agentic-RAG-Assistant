@@ -120,7 +120,8 @@ trusted request override > explicit env var > named profile > code fallback
 ```
 
 Set `SEARCH_MODE=keyword|semantic|hybrid` only when an individual override is
-required. **CLI** — single query or interactive:
+required. The protected `enterprise` mode has additional identity and Qdrant
+requirements documented below. **CLI** — single query or interactive:
 
 ```bash
 python main.py "What is the policy on international travel?"
@@ -212,10 +213,63 @@ SEARCH_MODE=qdrant venv/bin/python main.py "What is the remote work policy?"
 # Programmatic aliases: semantic_local and hybrid_local
 ```
 
-Qdrant initialization and query failures degrade to the existing shared BM25
-Retriever. Phase 1 stores and indexes classification/ACL metadata, but trusted
-identity-derived authorization remains a Phase 2 requirement; do not treat the
-development tenant setting as production authentication.
+The Phase 1 `qdrant` mode still degrades to the existing shared BM25 Retriever
+and is therefore not an authorization boundary. Phase 1 stores and indexes
+classification/ACL metadata; use the protected Phase 2 `enterprise` mode below
+when identity-derived authorization is required. Do not treat the development
+tenant setting as production authentication.
+
+## Enterprise Track — Phase 2 Retrieval Quality & Access Control
+
+Phase 2 adds the opt-in `enterprise` mode. It accepts an immutable trusted
+identity, constructs tenant/classification/ACL/lifecycle/effective-time filters,
+and applies the same Qdrant filter before both lexical and dense candidate
+creation. Results are fused deterministically by stable `chunk_id`, retain raw
+BM25/dense ranks and scores plus document-version provenance, and then use the
+existing multilingual reranker and context/answer guardrails.
+
+Protected mode deliberately has no global BM25 fallback. Missing identity,
+Qdrant/embedding failure, invalid payload, or an over-bound lexical corpus
+returns zero evidence; the ordinary deterministic not-found response does not
+disclose whether a restricted document exists. A reranker failure may fall
+back only to the already-authorized fusion order.
+
+For a local POC, configure the clearly scoped application identity and then
+select the mode:
+
+```bash
+export ENTERPRISE_POC_USER_ID=employee-001
+export ENTERPRISE_POC_TENANT_ID=siam-innovate
+export ENTERPRISE_POC_ACL_GROUPS=employee
+export ENTERPRISE_POC_ALLOWED_CLASSIFICATIONS=public,internal
+export SEARCH_MODE=enterprise
+venv/bin/python main.py "What is the remote work policy?"
+```
+
+These environment values are a trusted lab fixture, not authentication. Never
+use one shared static identity in a multi-user deployment. Phase 3 must inject
+request identity at the API boundary and Phase 5 must validate and map OIDC
+claims before constructing `IdentityContext`.
+
+The Phase 2 lexical path uses paginated, authorization-filtered Qdrant payloads
+to build a request-local BM25 pool. This is safe and simple for the current
+small single-replica lab, but it is O(N authorized chunks). Before production
+scale-out, replace it with shared sparse retrieval or a versioned,
+tenant-partitioned authorization-aware index and rerun the leakage/quality
+suite. The detailed implementation and gate plan is in
+[`PHASE_2_RETRIEVAL_QUALITY_ACCESS_CONTROL_PLAN.md`](docs/plans/enterprise/PHASE_2_RETRIEVAL_QUALITY_ACCESS_CONTROL_PLAN.md).
+
+Run the provider-free Phase 2 security/quality suite with:
+
+```bash
+venv/bin/python -m src.evaluation.enterprise_phase2
+venv/bin/python -m unittest tests.test_enterprise_phase2_evaluation -v
+```
+
+The aggregate evidence is published in
+[`enterprise_phase2_security_v1.md`](artifacts/evaluation/enterprise_phase2_security_v1.md).
+It marks representative live-model/corpus benchmarking as pending; synthetic
+latency must not be used for production sizing.
 
 The two evaluation harnesses have deliberately distinct roles: the
 **regression suite** (`regression.py`, 15 exact-match cases) pins the exact

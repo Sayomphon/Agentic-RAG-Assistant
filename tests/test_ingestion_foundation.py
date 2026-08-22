@@ -138,6 +138,23 @@ class DeterministicIdentityTests(unittest.TestCase):
                 corpus_manifest_hash(first.records),
             )
 
+    def test_security_metadata_is_canonical_for_qdrant_filter_matching(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "policy.txt"
+            path.write_text("--- Policy ---\nEvidence", encoding="utf-8")
+            built = build_chunk_records(
+                path,
+                tenant_id=" Tenant-A ",
+                classification=" INTERNAL ",
+                acl_groups=(" ฝ่ายบุคคล ", "HR  Managers", "hr managers"),
+                project_root=root,
+            )
+        record = built.records[0]
+        self.assertEqual(record.tenant_id, "tenant-a")
+        self.assertEqual(record.classification, "internal")
+        self.assertEqual(record.acl_groups, ("hr managers", "ฝ่ายบุคคล"))
+
     def test_language_detection_handles_mixed_and_unknown(self) -> None:
         self.assertEqual(detect_language("สิทธิ leave"), "mixed")
         self.assertEqual(detect_language("123"), "unknown")

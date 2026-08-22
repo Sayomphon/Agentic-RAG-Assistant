@@ -108,7 +108,11 @@ class RetrieverAgentTests(unittest.TestCase):
             )
 
         tool_body.assert_called_once_with(
-            query="annual leave", top_k=TOP_K, mode=None
+            query="annual leave",
+            top_k=TOP_K,
+            mode=None,
+            identity=None,
+            as_of=None,
         )
 
     @patch("src.tools.retrieval.search_scored")
@@ -136,7 +140,11 @@ class RetrieverAgentTests(unittest.TestCase):
 
         mock_get_llm.assert_not_called()
         tool_body.assert_called_once_with(
-            query="resignation process", top_k=TOP_K, mode=None
+            query="resignation process",
+            top_k=TOP_K,
+            mode=None,
+            identity=None,
+            as_of=None,
         )
 
     @patch("src.tools.retrieval.search_scored")

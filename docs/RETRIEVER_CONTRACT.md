@@ -3,6 +3,7 @@
 **Contract version:** `1.0.0`
 **Frozen by:** Enterprise Track — Phase 0
 **Safety amendment:** Track A R2 — fail-safe reranker cascade
+**Protected extension:** Enterprise Track Phase 2 — request-scoped authorization
 **Python interface:** `src.retrievers.base.Retriever`
 
 This contract isolates LangGraph, tools, evaluation, and storage backends
@@ -90,6 +91,22 @@ Initialization and query-time failures have different boundaries:
 
 The final controlled-error/not-found decision remains outside this protocol;
 the Retriever only returns evidence or an empty result.
+
+## Protected request extension
+
+Enterprise retrieval adds an immutable `RetrievalRequest` containing the query,
+bounded result limit, trusted `IdentityContext`, and timezone-aware `as_of`.
+Its compatibility `search(query, top_k)` surface always fails closed because
+that legacy signature carries no identity. Existing retrievers continue to use
+the frozen interface unchanged.
+
+Authorization is a pre-retrieval boundary. The protected mode applies tenant,
+classification, ACL-group, lifecycle, and effective-time constraints in
+Qdrant before lexical or dense candidates are materialized. It never degrades
+to the unfiltered global BM25 corpus. Additive `EnterpriseScoredChunk` metadata
+preserves stable chunk/document/version identity, source ranks/raw scores,
+fusion score, reranker score, and an aggregate-only filter summary without
+changing `ScoredChunk` fields or generator-visible snippet text.
 
 ## Compatibility policy
 
