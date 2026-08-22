@@ -1,6 +1,7 @@
 # Enterprise Track Phase 1 — Data & Vector Foundation
 
-**Status:** implemented and verified on 2026-08-11
+**Status:** implemented on 2026-08-11; re-verified on current `main` at
+`925b2ec` on 2026-08-22
 **Baseline:** `main` at `17e0a36`; Track A `v1.0.0` and Enterprise Phase 0 v3 are frozen
 **Scope:** P1-01 through P1-12 in `ENTERPRISE_AGENTIC_RAG_IMPLEMENTATION_PLAN.md`
 
@@ -164,3 +165,13 @@ modified.
   verified known query, and the Qdrant factory returned `QdrantRetriever`.
 - Full unit, keyword regression, Retriever contract, compilation, Compose,
   dependency, and diff checks passed after implementation.
+- Current-HEAD re-verification used the isolated
+  `phase1_audit_925b2ec_20260822` server collection: initial ingestion created
+  54 active 1,536-dimensional Cosine points from the exact local embedding
+  cache, and the unchanged rerun classified all 54 points as unchanged with
+  zero embedding API calls and tokens. Sanitized reports are retained under
+  `.cache/ingestion/jobs/phase1-audit-{initial,repeat}-925b2ec.json`.
+- The current full suite passed 458 tests with the opt-in Qdrant server test
+  enabled and no skips. Keyword regression remained 15/15 exact with 100%
+  macro precision/recall; Retriever contract remained 9/9. Compilation,
+  Compose, dependency, frozen-release, security, and diff checks also passed.

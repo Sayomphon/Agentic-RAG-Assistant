@@ -346,6 +346,16 @@ if not DEFAULT_TENANT_ID:
 # Enterprise Phase 2 — ACL-aware hybrid retrieval. These starting values are
 # bounded hypotheses from the implementation plan and must be tuned with the
 # versioned Phase 2 evaluation rather than treated as universal constants.
+# The protected Hybrid path must not inherit the stricter dense-only Qdrant
+# gate. Track A A5 measured 0.20 with the same corpus/model (August 2026),
+# while 0.38 reduced direct Thai recall to 0.10 in the Phase 2 project-corpus
+# run. Fusion and the pinned reranker provide the later relevance boundary.
+ENTERPRISE_DENSE_MIN_SCORE: float = _env_bounded_float(
+    "ENTERPRISE_DENSE_MIN_SCORE",
+    HYBRID_MIN_COSINE,
+    minimum=-1.0,
+    maximum=1.0,
+)
 ENTERPRISE_LEXICAL_CANDIDATE_K: int = _env_positive_int(
     "ENTERPRISE_LEXICAL_CANDIDATE_K",
     30,

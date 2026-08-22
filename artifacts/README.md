@@ -10,6 +10,10 @@ configuration, and documentation remain easy to scan.
   R4 closure, and Enterprise Phase 0 checkpoints.
 - `evaluation/legacy/` contains pre-Track-A demonstration and benchmark
   reports that are still linked from the main README.
+- `evaluation/enterprise_phase2_security_v1.*` is deterministic synthetic
+  ACL/leakage evidence. `enterprise_phase2_project_corpus_v1.*` is the
+  separately versioned server-backed real-embedding/Primary-reranker evidence;
+  it does not claim production business acceptance.
 - Phase 4's source-of-truth catalog and extension live under
   `src/evaluation/datasets/`. Provider-free generated reports are written only
   to an explicit output directory and are not release evidence until reviewed
