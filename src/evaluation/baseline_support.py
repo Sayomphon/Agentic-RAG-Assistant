@@ -116,8 +116,11 @@ def direct_dependencies(
         package, separator, declared = line.partition("==")
         if not separator:
             raise ValueError(f"Dependency must be exactly pinned: {line!r}.")
+        distribution = package.partition("[")[0].strip()
+        if not distribution:
+            raise ValueError(f"Dependency name is invalid: {line!r}.")
         try:
-            installed = importlib.metadata.version(package)
+            installed = importlib.metadata.version(distribution)
         except importlib.metadata.PackageNotFoundError:
             installed = "(not installed)"
         dependencies.append(

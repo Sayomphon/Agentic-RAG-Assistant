@@ -19,7 +19,11 @@ from openai import (
     RateLimitError,
 )
 
-from src.config import API_EMBEDDING_TIMEOUT_SECONDS, API_PROVIDER_MAX_RETRIES
+from src.config import (
+    API_EMBEDDING_TIMEOUT_SECONDS,
+    API_PROVIDER_MAX_RETRIES,
+    openai_api_key,
+)
 
 
 class EmbeddingError(RuntimeError):
@@ -177,6 +181,7 @@ class OpenAIBatchEmbedder:
         # This adapter owns retry telemetry and backoff, so SDK retries are
         # disabled to prevent multiplicative attempts hidden inside one call.
         self._client = client or OpenAI(
+            api_key=openai_api_key(),
             timeout=API_EMBEDDING_TIMEOUT_SECONDS,
             max_retries=0,
         )

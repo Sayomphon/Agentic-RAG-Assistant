@@ -8,6 +8,7 @@ from typing import AsyncIterator
 from fastapi import APIRouter, Depends, FastAPI, Request, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from src.application import QueryCommand, QueryResult, RagApplicationService
 from src.application.service import build_application_service
@@ -18,8 +19,9 @@ from src.api.context import (
 )
 from src.api.dependencies import (
     ApiDependencies,
-    ConfiguredIdentityProvider,
     IdentityProvider,
+    adapt_identity_provider,
+    build_identity_provider,
     get_dependencies,
     get_trusted_identity,
 )
@@ -43,6 +45,7 @@ from src.api.schemas import (
     RetrievalResponse,
 )
 from src.api.settings import ApiSettings
+from src.api.security import SecurityHeadersMiddleware
 from src.api.runtime import QueryRuntime, QueryRuntimeSettings, principal_key
 from src.config import openai_credential_configured
 from src.observability.logging import configure_structured_logging
@@ -54,6 +57,14 @@ from src.evaluation.feedback import (
     build_feedback_store,
 )
 from src.security import IdentityContext
+
+
+def _has_required_role(
+    identity: IdentityContext,
+    required_roles: tuple[str, ...],
+) -> bool:
+    """Return whether identity has at least one server-required role."""
+    return not required_roles or bool(set(identity.roles) & set(required_roles))
 
 
 def _query_response(result: QueryResult) -> QueryResponse:
@@ -273,6 +284,13 @@ def _api_router(settings: ApiSettings, *, feedback_enabled: bool) -> APIRouter:
                 message="A trusted identity is required for ingestion.",
                 retryable=False,
             )
+        if not _has_required_role(identity, settings.ingestion_required_roles):
+            raise ApiError(
+                status_code=403,
+                code="AUTHORIZATION_DENIED",
+                message="The authenticated identity cannot perform this operation.",
+                retryable=False,
+            )
         try:
             job = dependencies.ingestion_jobs.submit(
                 source=body.source,
@@ -301,6 +319,7 @@ def _api_router(settings: ApiSettings, *, feedback_enabled: bool) -> APIRouter:
         response_model=IngestionJobResponse,
         responses={
             401: {"model": ErrorResponse},
+            403: {"model": ErrorResponse},
             404: {"model": ErrorResponse},
         },
     )
@@ -315,6 +334,13 @@ def _api_router(settings: ApiSettings, *, feedback_enabled: bool) -> APIRouter:
                 status_code=401,
                 code="AUTHENTICATION_REQUIRED",
                 message="A trusted identity is required for ingestion.",
+                retryable=False,
+            )
+        if not _has_required_role(identity, settings.ingestion_required_roles):
+            raise ApiError(
+                status_code=403,
+                code="AUTHORIZATION_DENIED",
+                message="The authenticated identity cannot perform this operation.",
                 retryable=False,
             )
         try:
@@ -357,9 +383,9 @@ def _api_router(settings: ApiSettings, *, feedback_enabled: bool) -> APIRouter:
         }
         ready_state = credential_configured
         if settings.default_search_mode == "enterprise":
-            identity = dependencies.identity_provider.resolve()
-            checks["identity"] = "configured" if identity else "missing"
-            ready_state = ready_state and identity is not None
+            identity_ready = dependencies.identity_provider.ready()
+            checks["identity"] = "configured" if identity_ready else "missing"
+            ready_state = ready_state and identity_ready
         if ready_state:
             runtime = await run_in_threadpool(
                 dependencies.service.prepare_retriever,
@@ -446,8 +472,8 @@ def create_app(
     )
     dependencies = ApiDependencies(
         service=resolved_service,
-        identity_provider=(
-            identity_provider or ConfiguredIdentityProvider(resolved_settings)
+        identity_provider=adapt_identity_provider(
+            identity_provider or build_identity_provider(resolved_settings)
         ),
         query_runtime=resolved_query_runtime,
         ingestion_jobs=(
@@ -480,6 +506,17 @@ def create_app(
     )
     application.state.dependencies = dependencies
     application.state.started = False
+    application.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=list(resolved_settings.trusted_hosts),
+        www_redirect=False,
+    )
+    application.add_middleware(
+        SecurityHeadersMiddleware,
+        production=resolved_settings.environment == "production",
+    )
+    # Context remains outermost so even rejected Host headers receive a safe
+    # server request ID for incident correlation.
     application.add_middleware(RequestContextMiddleware, tracing=resolved_tracing)
     install_exception_handlers(application)
     application.include_router(

@@ -5,6 +5,15 @@ from src.security.identity import (
     RetrievalRequest,
     configured_poc_identity,
 )
+from src.security.oidc import (
+    Authenticator,
+    OidcAuthenticationError,
+    OidcAuthenticator,
+    OidcClaimMapper,
+    OidcProviderUnavailable,
+    OidcSettings,
+    PyJwtTokenVerifier,
+)
 from src.security.policy import (
     AUTHORIZATION_POLICY_VERSION,
     authorization_filter_summary,
@@ -13,7 +22,14 @@ from src.security.policy import (
 
 __all__ = [
     "AUTHORIZATION_POLICY_VERSION",
+    "Authenticator",
     "IdentityContext",
+    "OidcAuthenticationError",
+    "OidcAuthenticator",
+    "OidcClaimMapper",
+    "OidcProviderUnavailable",
+    "OidcSettings",
+    "PyJwtTokenVerifier",
     "RetrievalRequest",
     "authorization_filter_summary",
     "configured_poc_identity",

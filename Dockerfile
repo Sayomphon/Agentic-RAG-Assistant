@@ -12,7 +12,8 @@ RUN groupadd --gid 10001 app \
     && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
 
 COPY requirements.txt /app/requirements.txt
-RUN python -m pip install --requirement /app/requirements.txt
+RUN python -m pip install pip==26.2 setuptools==83.0.0 \
+    && python -m pip install --requirement /app/requirements.txt
 
 COPY --chown=10001:10001 src /app/src
 COPY --chown=10001:10001 knowledge_base.txt /app/knowledge_base.txt

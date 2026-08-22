@@ -1,0 +1,19 @@
+{
+  "schema_version": "enterprise-phase5-readiness-v1",
+  "release_candidate": "phase5-v1",
+  "overall_status": "environment_gates_pending",
+  "checks": [
+    {"id": "code-tests", "status": "implemented_local", "owner": "Engineering"},
+    {"id": "oidc-live", "status": "pending_environment", "owner": "IAM/Security"},
+    {"id": "tls-network", "status": "pending_environment", "owner": "Platform/Security"},
+    {"id": "secret-manager-rotation", "status": "pending_environment", "owner": "Platform/Security"},
+    {"id": "backup-restore-rpo-rto", "status": "pending_owner_and_environment", "owner": "SRE/Data Owner"},
+    {"id": "pdpa-ropa-retention", "status": "pending_owner", "owner": "DPO/Data Owner"},
+    {"id": "sbom-vulnerability-local", "status": "implemented_local", "owner": "Engineering/Security"},
+    {"id": "image-scan-sign-attest", "status": "pending_environment", "owner": "Platform/Security"},
+    {"id": "phase4-observability-code", "status": "implemented_local", "owner": "Engineering/SRE"},
+    {"id": "phase4-live-stack", "status": "pending_environment", "owner": "SRE"},
+    {"id": "representative-load-failure", "status": "pending_environment", "owner": "SRE/Product"}
+  ],
+  "production_release_allowed": false
+}

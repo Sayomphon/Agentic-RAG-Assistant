@@ -33,7 +33,7 @@ from src.application import (
     build_application_service,
 )
 from src.application.service import GraphRuntime
-from src.config import SEARCH_MODE, TOP_K
+from src.config import SEARCH_MODE, TOP_K, openai_credential_configured
 from src.security import configured_poc_identity
 
 BANNER = "=" * 60
@@ -44,7 +44,7 @@ SNIPPET_PREVIEW_CHARS = 90  # keep stage [2] readable and screenshot-friendly
 def require_api_key() -> None:
     """Load .env and exit with a clear message if the API key is missing."""
     load_dotenv()
-    if not os.getenv("OPENAI_API_KEY"):
+    if not openai_credential_configured():
         sys.exit(
             "ERROR: OPENAI_API_KEY is not set.\n"
             "Copy .env.example to .env and add your OpenAI API key."

@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agentic-rag-api
+data:
+  API_ENVIRONMENT: production
+  API_IDENTITY_MODE: oidc
+  API_DEFAULT_SEARCH_MODE: enterprise
+  API_ALLOWED_SEARCH_MODES: enterprise
+  API_TRUSTED_HOSTS: rag.example.invalid
+  API_INGESTION_SOURCE_ROOT: /app
+  API_INGESTION_JOB_DIR: /app/.cache/api/ingestion_jobs
+  API_ALLOW_CORPUS_EMBEDDINGS: "false"
+  API_INGESTION_REQUIRED_ROLES: rag_ingestor
+  QDRANT_URL: https://qdrant.example.invalid
+  QDRANT_COLLECTION: enterprise_kb_v1
+  OIDC_ISSUER: https://identity.example.invalid
+  OIDC_AUDIENCE: api://agentic-rag
+  OIDC_JWKS_URL: https://identity.example.invalid/keys
+  OIDC_TENANT_MAPPINGS: external-tenant=internal-tenant
+  OIDC_GROUP_MAPPINGS: external-employee=employee
+  OIDC_ROLE_MAPPINGS: external-ingestor=rag_ingestor
+  OIDC_ALLOWED_CLASSIFICATIONS: public,internal
+  INGESTION_PROMPT_INJECTION_POLICY: block

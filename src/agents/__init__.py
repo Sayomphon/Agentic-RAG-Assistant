@@ -14,6 +14,7 @@ from src.config import (
     API_PROVIDER_MAX_RETRIES,
     MODEL_NAME,
     TEMPERATURE,
+    openai_api_key,
 )
 
 
@@ -39,6 +40,7 @@ def get_llm(
         "timeout": timeout_seconds,
         "max_retries": API_PROVIDER_MAX_RETRIES,
         "max_tokens": max_output_tokens,
+        "api_key": openai_api_key(),
     }
     if MODEL_NAME.startswith("gpt-5"):
         return ChatOpenAI(**common)

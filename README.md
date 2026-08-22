@@ -79,6 +79,9 @@ rewrite can never be silently overridden back to the original wording.
 ├── Dockerfile                # non-root FastAPI runtime image
 ├── docker-compose.yml        # API/Qdrant + opt-in local observability profile
 ├── config/                   # Collector, Prometheus, Tempo, Grafana provisioning
+├── deploy/                   # production Compose + Kubernetes safe references
+├── scripts/                  # frozen-release and tracked-secret verification
+├── .github/workflows/        # pinned quality/security CI
 ├── .streamlit/config.toml    # UI theme tokens (colours, radius, fonts)
 ├── knowledge_base.txt        # the knowledge base: 54 handbook sections
 ├── requirements.txt          # pinned dependencies
@@ -89,7 +92,7 @@ rewrite can never be silently overridden back to the original wording.
 └── src/
     ├── config.py             # every tunable, each overridable via env var
     ├── application/          # shared command/result/service boundary
-    ├── api/                  # FastAPI, trust boundary, jobs and runtime controls
+    ├── api/                  # FastAPI, OIDC boundary, jobs and runtime controls
     ├── observability/        # content-free tracing, redaction and JSON logging
     ├── graph.py              # PipelineState + StateGraph wiring
     ├── tools/retrieval.py    # search_knowledge_base tool + search_scored
@@ -103,6 +106,8 @@ rewrite can never be silently overridden back to the original wording.
     │   ├── context.py        # dedup, diversity, and strict context budget
     │   └── factory.py        # get_retriever(mode): cached, lazy, keyword-fallback
     ├── ingestion/            # deterministic source → incremental Qdrant pipeline
+    ├── operations/           # bounded load and Qdrant snapshot tooling
+    ├── security/             # identity, OIDC, secrets, policy and content scanning
     ├── agents/               # router, retriever, query rewriter, reporter nodes
     └── evaluation/           # versioned regression, security and continuous gates
 ```
@@ -272,8 +277,8 @@ venv/bin/python main.py "What is the remote work policy?"
 These environment values are a trusted lab fixture, not authentication. Never
 use one shared static identity in a multi-user deployment. Phase 3 injects this
 fixture through a server-side dependency and rejects identity fields in request
-JSON. Phase 5 must validate and map OIDC claims before constructing
-`IdentityContext` for staging or production.
+JSON. Phase 5 adds signed OIDC token validation and server-owned allowlist mapping
+before constructing `IdentityContext`; staging and production require that mode.
 
 The Phase 2 lexical path uses paginated, authorization-filtered Qdrant payloads
 to build a request-local BM25 pool. This is safe and simple for the current
@@ -368,7 +373,7 @@ Linux capabilities, mounts only the API cache as writable storage, contains no
 runtime: rate/circuit/job state is process-local, and Phase 2 authorized lexical
 retrieval remains O(N authorized chunks). Before horizontal scale or real
 enterprise deployment, use shared limiter/job/feedback state and a sparse index,
-then complete Phase 5 OIDC/hardening.
+then close the Phase 4 live-observability and Phase 5 environment/owner gates below.
 
 Implementation, verification gates, rollback, and known limits are recorded in
 [`PHASE_3_API_PRODUCTION_RUNTIME_PLAN.md`](docs/plans/enterprise/PHASE_3_API_PRODUCTION_RUNTIME_PLAN.md).
@@ -402,8 +407,9 @@ The profile pins OpenTelemetry Collector, Prometheus, Tempo, and Grafana and
 binds their host ports to localhost. Grafana is available at
 `http://127.0.0.1:3000` with four provisioned dashboards: Service Health,
 Retrieval Quality Proxy, Cost, and Ingestion. This profile is development
-evidence, not a production SLO or security deployment; Phase 5 must add TLS,
-OIDC, secret management, supply-chain digest policy, and shared state.
+evidence, not a production SLO or security deployment; Phase 5 adds repository
+controls for TLS boundaries, OIDC, secret management and supply-chain digest policy,
+while live verification and shared state remain deployment gates.
 
 The provider-free continuous gate composes the immutable 40-case Track A set,
 the immutable 55-case Phase 2 security set, and a new 25-case Phase 4 extension:
@@ -449,6 +455,37 @@ manifest. Feedback never mutates a golden dataset automatically.
 Implementation gates, rollback, exact versions, and remaining conditional live
 stack proof are recorded in
 [`PHASE_4_OBSERVABILITY_CONTINUOUS_EVALUATION_PLAN.md`](docs/plans/enterprise/PHASE_4_OBSERVABILITY_CONTINUOUS_EVALUATION_PLAN.md).
+
+## Enterprise Track — Phase 5 Enterprise Hardening
+
+Phase 5 repository implementation is complete with production environment gates
+still open. It preserves the Retriever/LangGraph contracts and adds:
+
+- OIDC signature/issuer/audience/time validation, explicit tenant/group/role mapping
+  and ingestion RBAC; protected staging/production cannot use the POC identity
+- `NAME` XOR `NAME_FILE` secret loading, private production network references,
+  trusted-host validation and deterministic HTTP security headers
+- prompt-injection screening before embedding/Qdrant side effects, with content-free
+  finding codes and configurable `audit|block|off` policy
+- bounded Qdrant snapshot/checksum/guarded-restore and aggregate-only HTTP load tools
+- pinned security CI, tracked-secret/frozen-release checks, dependency audit and SBOM
+- PDPA/governance, threat model, DR, service-account and blue-green/rollback controls
+
+Useful provider-free commands:
+
+```bash
+venv/bin/python -m unittest tests.test_oidc_identity -v
+venv/bin/python -m unittest tests.test_prompt_injection_security -v
+venv/bin/python -m unittest tests.test_qdrant_snapshots -v
+venv/bin/python scripts/security_scan.py
+venv/bin/python scripts/verify_frozen_release.py
+```
+
+Production approval remains blocked until the real IdP/KMS/TLS/network, Phase 4
+live-stack observability verification, encrypted restore drill with approved RPO/RTO
+and representative load/rollback evidence pass. See the
+[`Phase 5 plan`](docs/plans/enterprise/PHASE_5_ENTERPRISE_HARDENING_PLAN.md) and
+[`machine-readable readiness record`](docs/operations/PHASE5_RELEASE_READINESS.json).
 
 ### Track A — Step 2 quality path
 

@@ -13,6 +13,9 @@ class ApiContainerTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
         cls.compose = Path("docker-compose.yml").read_text(encoding="utf-8")
+        cls.production_compose = Path(
+            "deploy/compose/docker-compose.production.yml"
+        ).read_text(encoding="utf-8")
         cls.dockerignore = Path(".dockerignore").read_text(encoding="utf-8")
         cls.requirements = Path("requirements.txt").read_text(encoding="utf-8")
 
@@ -39,6 +42,22 @@ class ApiContainerTests(unittest.TestCase):
         self.assertIn("uvicorn==0.52.2", self.requirements)
         self.assertIn("httpx==0.28.1", self.requirements)
         self.assertIn("httpx2==2.9.1", self.requirements)
+        self.assertIn("gitpython==3.1.58", self.requirements)
+        self.assertIn("pip==26.2 setuptools==83.0.0", self.dockerfile)
+
+    def test_production_overlay_is_private_and_uses_mounted_api_secrets(self) -> None:
+        self.assertGreaterEqual(self.production_compose.count("ports: !reset []"), 2)
+        self.assertIn("internal: true", self.production_compose)
+        self.assertIn(
+            "OPENAI_API_KEY_FILE: /run/secrets/openai_api_key",
+            self.production_compose,
+        )
+        self.assertIn(
+            "QDRANT_API_KEY_FILE: /run/secrets/qdrant_api_key",
+            self.production_compose,
+        )
+        self.assertNotIn("ENTERPRISE_POC_USER_ID", self.production_compose)
+        self.assertIn("API_IDENTITY_MODE: oidc", self.production_compose)
 
 
 if __name__ == "__main__":

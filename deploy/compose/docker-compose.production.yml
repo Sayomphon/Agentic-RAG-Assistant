@@ -1,0 +1,53 @@
+services:
+  api:
+    ports: !reset []
+    expose:
+      - "8000"
+    environment: !override
+      API_ENVIRONMENT: production
+      API_IDENTITY_MODE: oidc
+      API_DEFAULT_SEARCH_MODE: enterprise
+      API_ALLOWED_SEARCH_MODES: enterprise
+      API_TRUSTED_HOSTS: ${API_TRUSTED_HOSTS:?set production API trusted hosts}
+      API_INGESTION_SOURCE_ROOT: /app
+      API_INGESTION_JOB_DIR: /app/.cache/api/ingestion_jobs
+      API_ALLOW_CORPUS_EMBEDDINGS: ${API_ALLOW_CORPUS_EMBEDDINGS:-false}
+      OPENAI_API_KEY_FILE: /run/secrets/openai_api_key
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY_FILE: /run/secrets/qdrant_api_key
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-enterprise_kb_v1}
+      OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC issuer}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:?set OIDC audience}
+      OIDC_JWKS_URL: ${OIDC_JWKS_URL:?set OIDC JWKS URL}
+      OIDC_TENANT_MAPPINGS: ${OIDC_TENANT_MAPPINGS:?set tenant mappings}
+      OIDC_GROUP_MAPPINGS: ${OIDC_GROUP_MAPPINGS:-}
+      OIDC_ROLE_MAPPINGS: ${OIDC_ROLE_MAPPINGS:?set role mappings}
+      OIDC_ALLOWED_CLASSIFICATIONS: ${OIDC_ALLOWED_CLASSIFICATIONS:-public,internal}
+      API_INGESTION_REQUIRED_ROLES: ${API_INGESTION_REQUIRED_ROLES:-rag_ingestor}
+    secrets:
+      - openai_api_key
+      - qdrant_api_key
+    networks:
+      - edge
+      - data
+
+  qdrant:
+    ports: !reset []
+    expose:
+      - "6333"
+      - "6334"
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?inject Qdrant API key}
+    networks:
+      - data
+
+networks:
+  edge:
+  data:
+    internal: true
+
+secrets:
+  openai_api_key:
+    file: ${OPENAI_SECRET_SOURCE:?set OpenAI secret source file}
+  qdrant_api_key:
+    file: ${QDRANT_SECRET_SOURCE:?set Qdrant secret source file}
