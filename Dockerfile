@@ -1,4 +1,4 @@
-FROM python:3.11.15-slim-bookworm
+FROM python:3.11.15-slim-bookworm@sha256:d29f48a31a8b408ed19272ca1e7b10ebae13b240a27e862d3d4217c528e2e0c3
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -13,7 +13,10 @@ RUN groupadd --gid 10001 app \
 
 COPY requirements.txt /app/requirements.txt
 RUN python -m pip install pip==26.2 setuptools==83.0.0 \
-    && python -m pip install --requirement /app/requirements.txt
+    && python -m pip install --requirement /app/requirements.txt \
+    && rm -rf /usr/local/lib/python3.11/ensurepip \
+        /usr/local/lib/python3.11/site-packages/pip \
+        /usr/local/lib/python3.11/site-packages/pip-*.dist-info
 
 ENV PYTHAINLP_DATA=/app/.cache/pythainlp \
     PYTHAINLP_OFFLINE=1

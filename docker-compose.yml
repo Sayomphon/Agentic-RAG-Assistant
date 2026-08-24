@@ -42,7 +42,7 @@ services:
         condition: service_healthy
 
   qdrant:
-    image: qdrant/qdrant:v1.18.3-unprivileged
+    image: qdrant/qdrant:v1.18.3-unprivileged@sha256:affb67e1d6f2f93d7d20b90d238a7d4b974d36351c162e73bda794e4b2e03483
     restart: unless-stopped
     ports:
       - "127.0.0.1:6333:6333"
@@ -61,7 +61,7 @@ services:
       start_period: 10s
 
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.156.0
+    image: otel/opentelemetry-collector-contrib:0.156.0@sha256:125bdbeb7590cc1952c5b3430ecf14063568980c2c93d5b38676cc0446ed8108
     profiles: ["observability"]
     restart: unless-stopped
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
@@ -82,7 +82,7 @@ services:
       - tempo
 
   tempo:
-    image: grafana/tempo:2.10.7
+    image: grafana/tempo:2.10.7@sha256:032b3acb51ed02c4b801473d54bb63e9e9f13738d215126d9843c30283794f4b
     profiles: ["observability"]
     restart: unless-stopped
     command: ["-config.file=/etc/tempo.yaml"]
@@ -97,7 +97,7 @@ services:
       - ALL
 
   prometheus:
-    image: prom/prometheus:v3.13.1
+    image: prom/prometheus:v3.13.1@sha256:3c42b892cf723fa54d2f262c37a0e1f80aa8c8ddb1da7b9b0df9455a35a7f893
     profiles: ["observability"]
     restart: unless-stopped
     command:
@@ -116,7 +116,7 @@ services:
       - ALL
 
   grafana:
-    image: grafana/grafana:13.1.0
+    image: grafana/grafana:13.1.0@sha256:121a7a9ece6dc10b969f1f96eed64b4f07dfac0d0b8abc070f7cb83bbde86f63
     profiles: ["observability"]
     restart: unless-stopped
     ports:
