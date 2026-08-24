@@ -39,6 +39,7 @@ jobs:
         run: |
           venv/bin/python scripts/verify_frozen_release.py
           venv/bin/python scripts/security_scan.py
+          venv/bin/python -m src.operations.release_readiness
 
       - name: Verify approved Track A runtime profile
         env:
@@ -71,3 +72,103 @@ jobs:
           docker compose config --quiet
           docker compose -f docker-compose.yml \
             -f deploy/compose/docker-compose.production.yml config --quiet
+
+  container-supply-chain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    steps:
+      - name: Check out reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Build immutable-input API image
+        run: |
+          mkdir -p .cache/security
+          docker build --pull --tag agentic-rag-api:ci .
+          docker image inspect agentic-rag-api:ci \
+            --format '{"image_id":"{{.Id}}","size_bytes":{{.Size}},"configured_user":"{{.Config.User}}"}' \
+            > .cache/security/image-metadata.json
+
+      - name: Verify least-privilege live container
+        run: |
+          docker run --detach --name agentic-rag-api-ci \
+            --read-only \
+            --tmpfs /tmp:size=64m,mode=1777 \
+            --tmpfs /app/.cache:size=512m,uid=10001,gid=10001,mode=0755 \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --user 10001:10001 \
+            --publish 127.0.0.1:18000:8000 \
+            --env API_DEFAULT_SEARCH_MODE=keyword \
+            --env API_ALLOWED_SEARCH_MODES=keyword \
+            --env API_IDENTITY_MODE=disabled \
+            --env API_TRUSTED_HOSTS=127.0.0.1,localhost \
+            --env OPENAI_API_KEY=ci-readiness-placeholder \
+            agentic-rag-api:ci
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18000/health/live >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          test "$(docker exec agentic-rag-api-ci id -u)" = "10001"
+          test "$(docker exec agentic-rag-api-ci id -g)" = "10001"
+          curl --fail --silent http://127.0.0.1:18000/health/live >/dev/null
+          curl --fail --silent http://127.0.0.1:18000/health/ready >/dev/null
+
+      - name: Generate image CycloneDX SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
+        with:
+          image: agentic-rag-api:ci
+          format: cyclonedx-json
+          output-file: .cache/security/image-sbom.cdx.json
+          syft-version: v1.51.0
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Report unresolved Critical and High image vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: image
+          image-ref: agentic-rag-api:ci
+          scanners: vuln
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          format: json
+          output: .cache/security/image-vulnerabilities.json
+          exit-code: "0"
+          hide-progress: true
+          timeout: 20m
+          version: v0.74.0
+
+      - name: Summarize image vulnerability evidence
+        run: |
+          critical_count=$(jq '[.Results[].Vulnerabilities[]? | select(.Severity == "CRITICAL")] | length' .cache/security/image-vulnerabilities.json)
+          high_count=$(jq '[.Results[].Vulnerabilities[]? | select(.Severity == "HIGH")] | length' .cache/security/image-vulnerabilities.json)
+          {
+            echo "### Phase 5 image vulnerability evidence"
+            echo ""
+            echo "- Critical: ${critical_count}"
+            echo "- High: ${high_count}"
+            echo "- Production admission remains controlled by the release-readiness gate."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain image supply-chain evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: phase5-image-supply-chain-${{ github.sha }}
+          path: |
+            .cache/security/image-metadata.json
+            .cache/security/image-sbom.cdx.json
+            .cache/security/image-vulnerabilities.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove the CI container
+        if: ${{ always() }}
+        run: docker rm --force agentic-rag-api-ci >/dev/null 2>&1 || true

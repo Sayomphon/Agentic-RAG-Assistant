@@ -45,6 +45,51 @@ class SupplyChainPolicyTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("fetch-depth: 0", security_workflow)
 
+    def test_security_workflow_builds_scans_and_retains_image_evidence(self) -> None:
+        workflow = Path(".github/workflows/quality-security.yml").read_text(
+            encoding="utf-8"
+        )
+        required_controls = (
+            "container-supply-chain:",
+            "docker build --pull --tag agentic-rag-api:ci .",
+            "venv/bin/python -m src.operations.release_readiness",
+            "--read-only",
+            "--cap-drop ALL",
+            "--user 10001:10001",
+            "--tmpfs /app/.cache:size=512m,uid=10001,gid=10001,mode=0755",
+            "format: cyclonedx-json",
+            "syft-version: v1.51.0",
+            "severity: HIGH,CRITICAL",
+            "ignore-unfixed: false",
+            'exit-code: "0"',
+            "version: v0.74.0",
+            "Production admission remains controlled by the release-readiness gate.",
+            "if-no-files-found: error",
+            "retention-days: 30",
+        )
+        for control in required_controls:
+            with self.subTest(control=control):
+                self.assertIn(control, workflow)
+        self.assertNotIn("push: true", workflow)
+
+    def test_runtime_image_removes_install_only_packaging_tools(self) -> None:
+        dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("/usr/local/lib/python3.11/ensurepip", dockerfile)
+        self.assertIn("/usr/local/lib/python3.11/site-packages/pip", dockerfile)
+
+    def test_container_inputs_use_nonzero_immutable_digests(self) -> None:
+        dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
+        compose = Path("docker-compose.yml").read_text(encoding="utf-8")
+        references = [
+            *re.findall(r"^FROM\s+(\S+)$", dockerfile, flags=re.MULTILINE),
+            *re.findall(r"^\s+image:\s+(\S+)$", compose, flags=re.MULTILINE),
+        ]
+        self.assertGreaterEqual(len(references), 6)
+        for reference in references:
+            with self.subTest(reference=reference.split("@", 1)[0]):
+                self.assertRegex(reference, r"@sha256:[0-9a-f]{64}$")
+                self.assertNotRegex(reference, r"@sha256:0{64}$")
+
     def test_secret_scanner_emits_only_code_and_path(self) -> None:
         secret = "sk-proj-" + "A" * 32
         findings = scan_text(f"OPENAI_API_KEY={secret}", path="fixture.env")

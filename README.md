@@ -504,7 +504,8 @@ still open. It preserves the Retriever/LangGraph contracts and adds:
 - prompt-injection screening before embedding/Qdrant side effects, with content-free
   finding codes and configurable `audit|block|off` policy
 - bounded Qdrant snapshot/checksum/guarded-restore and aggregate-only HTTP load tools
-- pinned security CI, tracked-secret/frozen-release checks, dependency audit and SBOM
+- digest-pinned container inputs, pinned security CI, tracked-secret/frozen-release
+  checks, dependency audit, image build/live-smoke, CycloneDX SBOM and Trivy reporting
 - PDPA/governance, threat model, DR, service-account and blue-green/rollback controls
 
 Useful provider-free commands:
@@ -515,12 +516,19 @@ venv/bin/python -m unittest tests.test_prompt_injection_security -v
 venv/bin/python -m unittest tests.test_qdrant_snapshots -v
 venv/bin/python scripts/security_scan.py
 venv/bin/python scripts/verify_frozen_release.py
+venv/bin/python -m src.operations.release_readiness
+# Expected to exit 1 until every production gate has approved evidence:
+venv/bin/python -m src.operations.release_readiness --require-ready
 ```
 
 Production approval remains blocked until the real IdP/KMS/TLS/network, Phase 4
 model/Human evaluation and representative SLO gates, encrypted restore drill with
-approved RPO/RTO, and representative load/rollback evidence pass. See the
+approved RPO/RTO, representative load/rollback evidence, zero unresolved Critical
+image vulnerabilities and signed-image admission pass. The local 2026-08-24 Trivy
+run found 5 Critical and 29 High findings, all without a fixed version in the
+current package/base-image set; no finding is suppressed. See the
 [`Phase 5 plan`](docs/plans/enterprise/PHASE_5_ENTERPRISE_HARDENING_PLAN.md) and
+[`Phase 5 gap-closure plan`](docs/plans/enterprise/PHASE_5_GAP_CLOSURE_PLAN.md), and
 [`machine-readable readiness record`](docs/operations/PHASE5_RELEASE_READINESS.json).
 
 ### Track A — Step 2 quality path

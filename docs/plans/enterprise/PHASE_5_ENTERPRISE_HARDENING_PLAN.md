@@ -446,6 +446,22 @@ tests/test_enterprise_identity_policy.py
 - Container daemon, real IdP/KMS/private network และ staging Qdrant ไม่มีใน local
   environment จึงไม่อ้างผล image runtime, encrypted restore หรือ end-to-end SSO
 
+### 5.3 Repository gap-closure evidence — 2026-08-24
+
+Section 5.2 เป็น historical evidence ณ เวลาที่ local daemon ใช้ไม่ได้ รอบ gap closure ล่าสุด
+ยืนยัน image build และ least-privilege live runtime แล้ว โดยใช้ image ID
+`sha256:f9ccda03a11b20fb2c7a45279906f4feed4598abfccc5f2ac9a5c7d35aa0e54c` และ
+effective UID:GID `10001:10001`; read-only root, owned cache tmpfs, capability drop,
+no-new-privileges, `/health/live` และ `/health/ready` ผ่าน
+
+Trivy `v0.74.0` พบ 5 Critical และ 29 High findings ใน 19 packages โดยไม่มี fixed version
+และไม่มี suppression การลบ install-only `pip`/`ensurepip` ลด 2 fixable High findings จาก
+image ก่อนหน้า Local Trivy CycloneDX 1.7 สร้างได้ 257 components/258 dependencies
+แต่ Syft `v1.51.0` local attempt เป็น `Not Verifiable` เพราะพื้นที่ไม่พอสำหรับ image extraction;
+remote CI artifact job ยังต้องผ่านจริง Container signing, provenance และ admission policy
+ยัง deferred จน registry/workload identity/trust-root decisions ครบ Production approval จึง
+ยัง blocked ตาม Section 7
+
 ## 6. Rollout and Rollback
 
 ### Rollout

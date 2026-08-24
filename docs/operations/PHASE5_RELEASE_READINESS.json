@@ -3,14 +3,14 @@
   "release_candidate": "phase5-v1",
   "overall_status": "environment_gates_pending",
   "checks": [
-    {"id": "code-tests", "status": "implemented_local", "owner": "Engineering"},
+    {"id": "code-tests", "status": "implemented_local", "owner": "Engineering", "evidence": ["docs/plans/enterprise/PHASE_5_GAP_CLOSURE_PLAN.md"]},
     {"id": "oidc-live", "status": "pending_environment", "owner": "IAM/Security"},
     {"id": "tls-network", "status": "pending_environment", "owner": "Platform/Security"},
     {"id": "secret-manager-rotation", "status": "pending_environment", "owner": "Platform/Security"},
     {"id": "backup-restore-rpo-rto", "status": "pending_owner_and_environment", "owner": "SRE/Data Owner"},
     {"id": "pdpa-ropa-retention", "status": "pending_owner", "owner": "DPO/Data Owner"},
-    {"id": "sbom-vulnerability-local", "status": "implemented_local", "owner": "Engineering/Security"},
-    {"id": "image-scan-sign-attest", "status": "pending_environment", "owner": "Platform/Security"},
+    {"id": "sbom-vulnerability-local", "status": "implemented_local", "owner": "Engineering/Security", "evidence": ["docs/security/DEPENDENCY_MODEL_LICENSE_INVENTORY.md"]},
+    {"id": "image-scan-sign-attest", "status": "pending_environment", "owner": "Platform/Security", "evidence": ["docs/security/DEPENDENCY_MODEL_LICENSE_INVENTORY.md"]},
     {"id": "phase4-observability-code", "status": "implemented_local", "owner": "Engineering/SRE"},
     {"id": "phase4-live-stack", "status": "pending_environment", "owner": "SRE"},
     {"id": "representative-load-failure", "status": "pending_environment", "owner": "SRE/Product"}
